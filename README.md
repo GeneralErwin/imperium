@@ -252,39 +252,62 @@ is what the People filter works on until the relationship system is in place.
 
 **Desktop**
 
-The app is a static bundle, so a shell only has to load `dist/index.html`. The
-plan is Tauri, because it uses the system webview on Windows and Linux and keeps
-the memory footprint low. Electron is the fallback if a Rust toolchain is not
-wanted.
+The desktop build is Tauri. It uses the system webview, so the app stays small and
+lean on memory, which matters on weaker machines. The shell is in `src-tauri` and
+it loads the same `dist` bundle as the browser.
+
+Releases are built in CI. Push a tag such as `v0.1.0` and the release workflow
+builds the Windows installer and the Linux AppImage, then attaches them to the
+release.
+
+To build it yourself you need Rust and the system webview:
+
+```
+npm run tauri build
+```
 
 ---
 
 ## Project Status
 
-**Current status:** Early development. The world map and the world data are in
-place. The simulation itself is next.
+**Current status:** Early development. The world map, the world data and the
+desktop build are in place. The simulation itself is next.
 
-<details>
-<summary>Development roadmap</summary>
+### Roadmap
+
+#### Foundations
 
 - [x] Project foundation and architecture
+- [x] Browser build on GitHub Pages
+- [ ] Desktop build on Windows and Linux
+- [ ] Save and load
+
+#### World and people
+
+- [x] Interactive world map (provinces, cities, character layers)
+- [x] Individual character system (data and placement, no behaviour yet)
 - [ ] World simulation
-- [x] Individual character system (data, placement; no behaviour yet)
 - [ ] Personality and motivation system
 - [ ] Social relationships and interactions
+- [ ] AI-driven characters
+- [ ] Persistent world simulation
+
+#### Economy and society
+
 - [ ] Economic simulation
 - [ ] Political institutions
 - [ ] Political parties and factions
 - [ ] Legislative processes
-- [ ] AI-driven characters
 - [ ] Organic political movements
-- [x] Interactive world map (provinces, cities, character layers)
+
+#### Conflict and states
+
 - [ ] Military simulation
 - [ ] Diplomacy
-- [ ] Persistent world simulation
-- [ ] Playable prototype
 
-</details>
+#### Play
+
+- [ ] Playable prototype
 
 ---
 

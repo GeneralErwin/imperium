@@ -7,11 +7,15 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:desktop": "tsc --noEmit && vite build --base /",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "world": "node scripts/worldgen.mjs"
+    "world": "node scripts/worldgen.mjs",
+    "icon": "node scripts/make-icon.mjs && tauri icon src-tauri/icon.png",
+    "tauri": "tauri"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.9.6",
     "typescript": "^7.0.2",
     "vite": "^8.4.2"
   }
