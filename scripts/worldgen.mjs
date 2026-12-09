@@ -1,481 +1,39 @@
-// Builds src/world/world.json.
-// The same seed always gives the same world, so the map is stable between runs.
+// Builds src/world/world.json from Natural Earth data (public domain).
+// Countries, first level provinces, lakes and seas come from the 10m and 50m
+// vector sets. Cities come from the populated places set. People are generated
+// around those cities.
 //
-// Pipeline: land mask from noise -> province seeds -> warped nearest seed
-// labelling -> boundary tracing (crack following) -> simplify + smooth ->
-// cities, provinces, countries, people.
+// Run `node scripts/worldgen.mjs` after the .cache files are in place. They are
+// not committed because they are large and easy to download again.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+const CACHE = path.join(HERE, '.cache');
 const OUT = path.join(HERE, '..', 'src', 'world', 'world.json');
 
-const SEED = 0x51eed1;
-const W = 2400;
-const H = 1500;
-const CELL = 4;
-const GW = W / CELL;
-const GH = H / CELL;
+const W = 4096;
+const H = 2048;
 
-// ---------------------------------------------------------------- random
+const read = (name) => JSON.parse(fs.readFileSync(path.join(CACHE, name), 'utf8'));
 
-function mulberry32(a) {
-  return function () {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-const rnd = mulberry32(SEED);
-
-function makeNoise(seed) {
-  const r = mulberry32(seed);
-  const SIZE = 512;
-  const MASK = SIZE - 1;
-  const grid = new Float32Array(SIZE * SIZE);
-  for (let i = 0; i < grid.length; i++) grid[i] = r();
-
-  const fade = (t) => t * t * (3 - 2 * t);
-  const at = (xi, yi) => grid[(yi & MASK) * SIZE + (xi & MASK)];
-
-  function noise(x, y) {
-    const x0 = Math.floor(x);
-    const y0 = Math.floor(y);
-    const tx = fade(x - x0);
-    const ty = fade(y - y0);
-    const a = at(x0, y0);
-    const b = at(x0 + 1, y0);
-    const c = at(x0, y0 + 1);
-    const d = at(x0 + 1, y0 + 1);
-    return (a + (b - a) * tx) * (1 - ty) + (c + (d - c) * tx) * ty;
-  }
-
-  function fbm(x, y, octaves = 4) {
-    let sum = 0;
-    let norm = 0;
-    let amp = 0.5;
-    let freq = 1;
-    for (let i = 0; i < octaves; i++) {
-      sum += amp * noise(x * freq, y * freq);
-      norm += amp;
-      amp *= 0.5;
-      freq *= 2;
-    }
-    return sum / norm;
-  }
-
-  return { noise, fbm };
-}
-
-const nLand = makeNoise(SEED ^ 0x1);
-const nWarp = makeNoise(SEED ^ 0x2);
-const nElev = makeNoise(SEED ^ 0x3);
-const nUrban = makeNoise(SEED ^ 0x4);
-const nDense = makeNoise(SEED ^ 0x5);
+const round1 = (v) => Math.round(v * 10) / 10;
+const projX = (lon) => ((lon + 180) / 360) * W;
+const projY = (lat) => ((90 - lat) / 180) * H;
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
-const lerp = (a, b, t) => a + (b - a) * t;
-
-// ---------------------------------------------------------------- countries
-
-// Naming pools are per country so places in the same country read alike.
-const COUNTRIES = [
-  {
-    name: 'Angren',
-    adjective: 'Angren',
-    color: '#4a7fb5',
-    at: [0.245, 0.40],
-    stems: ['Ash', 'Wren', 'Thorn', 'Black', 'Marrow', 'Salt', 'Grey', 'Holl', 'Fen', 'Elm'],
-    provinceSuffix: ['ford', 'bury', 'wick', 'moor', 'stead', 'gate'],
-    citySuffix: ['mouth', 'cross', 'haven', 'ford', 'wick', 'by'],
-    given: ['Alfred', 'Edmund', 'Harriet', 'Maud', 'Percival', 'Rowena', 'Silas', 'Tamsin', 'Walter', 'Edith', 'Corin', 'Nell', 'Rowan', 'Bram'],
-    family: ['Ashcombe', 'Bellamy', 'Carver', 'Dunmore', 'Faircloth', 'Hargreave', 'Loft', 'Marston', 'Pike', 'Rookwood', 'Sayer', 'Vellacott', 'Wend']
-  },
-  {
-    name: 'Valcourt',
-    adjective: 'Valcourtois',
-    color: '#8c5aa6',
-    at: [0.335, 0.575],
-    stems: ['Mont', 'Val', 'Beau', 'Clair', 'Font', 'Roche', 'Ver', 'Lune', 'Peyre', 'Aub'],
-    provinceSuffix: ['court', 'mont', 'ville', 'euil', 'ac', 'oise'],
-    citySuffix: ['fort', 'veil', 'ville', 'eux', 'ard', 'ois'],
-    given: ['Anselme', 'Baptiste', 'Clarisse', 'Edouard', 'Felicie', 'Gustave', 'Henriette', 'Laurent', 'Margot', 'Octave', 'Rosalie', 'Theodore', 'Lucie', 'Hugo'],
-    family: ['Aubert', 'Beranger', 'Chastel', 'Dufresne', 'Fabre', 'Gerard', 'Lemaire', 'Mercier', 'Pichon', 'Rousseau', 'Tissot', 'Vaugelas', 'Colin']
-  },
-  {
-    name: 'Ostmark',
-    adjective: 'Ostmarker',
-    color: '#a8a04a',
-    at: [0.505, 0.315],
-    stems: ['Stein', 'Eisen', 'Hoch', 'Wald', 'Kirch', 'Brunn', 'Reut', 'Falk', 'Sund', 'Markt'],
-    provinceSuffix: ['berg', 'burg', 'feld', 'hafen', 'dorf', 'stein'],
-    citySuffix: ['au', 'heim', 'stadt', 'bach', 'tal', 'ring'],
-    given: ['Albrecht', 'Bertha', 'Claus', 'Dietrich', 'Elke', 'Friedrich', 'Greta', 'Heinrich', 'Ilse', 'Klaus', 'Lotte', 'Otto', 'Klara', 'Emil'],
-    family: ['Bachmann', 'Drescher', 'Eichel', 'Fuhrmann', 'Grimmer', 'Hollstein', 'Kappel', 'Leitner', 'Mauer', 'Nebel', 'Reuter', 'Wenzel', 'Stoll']
-  },
-  {
-    name: 'Moryska',
-    adjective: 'Moryskan',
-    color: '#a4524c',
-    at: [0.665, 0.255],
-    stems: ['Veliko', 'Novi', 'Belo', 'Zlato', 'Kamen', 'Vran', 'Mirn', 'Dobro', 'Ostro', 'Svetlo'],
-    provinceSuffix: ['grad', 'ov', 'sk', 'ovka', 'ica', 'ino'],
-    citySuffix: ['grad', 'mir', 'vets', 'pol', 'shka', 'evo'],
-    given: ['Bogdan', 'Dobrila', 'Goran', 'Ivana', 'Jaromir', 'Katarina', 'Milena', 'Nikola', 'Petra', 'Radoslav', 'Svetlana', 'Vlasta', 'Milos', 'Zora'],
-    family: ['Babic', 'Cvetko', 'Draganov', 'Hrvatin', 'Jovanic', 'Kral', 'Lukic', 'Markov', 'Novak', 'Radic', 'Stanko', 'Zoric', 'Pavlic']
-  },
-  {
-    name: 'Sorento',
-    adjective: 'Sorentine',
-    color: '#4f9370',
-    at: [0.44, 0.685],
-    stems: ['Monte', 'Val', 'Cas', 'Sor', 'Fen', 'Pon', 'Ter', 'Vel', 'Ost', 'Marz'],
-    provinceSuffix: ['ento', 'ano', 'ino', 'ara', 'ezza', 'ola'],
-    citySuffix: ['uno', 'ale', 'etto', 'ara', 'ino', 'ora'],
-    given: ['Alessio', 'Bianca', 'Cesare', 'Delfina', 'Emilio', 'Fiora', 'Gianni', 'Lucia', 'Matteo', 'Orsola', 'Renzo', 'Vittoria', 'Elena', 'Paolo'],
-    family: ['Amato', 'Bertoli', 'Cavalli', 'Donati', 'Ferraro', 'Grimaldi', 'Landi', 'Moretti', 'Pagani', 'Rinaldi', 'Sartori', 'Vitale', 'Corda']
-  },
-  {
-    name: 'Kharven',
-    adjective: 'Kharveni',
-    color: '#93613f',
-    at: [0.665, 0.475],
-    stems: ['Szek', 'Varas', 'Tis', 'Maro', 'Hegy', 'Duna', 'Tar', 'Bors', 'Pusz', 'Kere'],
-    provinceSuffix: ['var', 'patak', 'halom', 'mez', 'falva', 'to'],
-    citySuffix: ['var', 'halom', 'patak', 'mez', 'kert', 'volgy'],
-    given: ['Attila', 'Bence', 'Csilla', 'Dorottya', 'Ferenc', 'Gizella', 'Istvan', 'Jolan', 'Laszlo', 'Marta', 'Sandor', 'Zsofia', 'Tibor', 'Rebeka'],
-    family: ['Balogh', 'Csordas', 'Danko', 'Fekete', 'Gabor', 'Hajdu', 'Illes', 'Katona', 'Molnar', 'Nemeth', 'Orban', 'Szabo', 'Varga']
-  },
-  {
-    name: 'Norvald',
-    adjective: 'Norvaldic',
-    color: '#4f8f9c',
-    at: [0.155, 0.225],
-    stems: ['Hald', 'Vik', 'Skan', 'Nord', 'Fjell', 'Stor', 'Ravn', 'Holm', 'Tind', 'Sne'],
-    provinceSuffix: ['vik', 'fjord', 'dal', 'stad', 'haug', 'ness'],
-    citySuffix: ['vik', 'fjord', 'stad', 'haug', 'ness', 'bo'],
-    given: ['Anders', 'Astrid', 'Birger', 'Dagny', 'Eirik', 'Freja', 'Gunnar', 'Hilda', 'Ingmar', 'Liv', 'Rolf', 'Sigrid', 'Tove', 'Halvar'],
-    family: ['Aaker', 'Bjornsen', 'Dahl', 'Eklund', 'Fjeld', 'Hagen', 'Iversen', 'Krogh', 'Lund', 'Nyberg', 'Strand', 'Thorsen', 'Vik']
-  },
-  {
-    name: 'Tarsia',
-    adjective: 'Tarsian',
-    color: '#b87333',
-    at: [0.795, 0.575],
-    stems: ['Kar', 'Sar', 'Al', 'Boz', 'Yeni', 'Dem', 'Uz', 'Tas', 'Kizil', 'Gul'],
-    provinceSuffix: ['yaka', 'kent', 'hisar', 'koy', 'dag', 'lar'],
-    citySuffix: ['kent', 'hisar', 'koy', 'dag', 'lar', 'su'],
-    given: ['Bahar', 'Cem', 'Deniz', 'Emre', 'Fatma', 'Hakan', 'Leyla', 'Murat', 'Nazli', 'Orhan', 'Selin', 'Yavuz', 'Defne', 'Kerem'],
-    family: ['Acar', 'Bilgin', 'Celik', 'Demir', 'Ersoy', 'Kaplan', 'Kaya', 'Ozturk', 'Sahin', 'Tekin', 'Uzun', 'Yildiz', 'Aydin']
-  },
-  {
-    name: 'Aurelia',
-    adjective: 'Aurelian',
-    color: '#b45f7a',
-    at: [0.27, 0.645],
-    stems: ['Cor', 'Sal', 'Alm', 'Gua', 'Tera', 'Riba', 'Mora', 'Cast', 'Ave', 'Vale'],
-    provinceSuffix: ['una', 'ada', 'eja', 'ora', 'illa', 'ares'],
-    citySuffix: ['una', 'illa', 'ores', 'eja', 'ada', 'onte'],
-    given: ['Alonso', 'Beatriz', 'Cristobal', 'Dulce', 'Esteban', 'Filipa', 'Ignacio', 'Ines', 'Joaquin', 'Leonor', 'Ramiro', 'Teresa', 'Francisco', 'Amalia'],
-    family: ['Alvarez', 'Barros', 'Cortes', 'Duarte', 'Espinosa', 'Fonseca', 'Guzman', 'Herrera', 'Iglesias', 'Lucero', 'Marino', 'Peralta', 'Serrano']
-  }
-];
-
-// ---------------------------------------------------------------- land
-
-const BLOBS = [
-  { x: 0.30, y: 0.38, rx: 0.20, ry: 0.27, w: 1.0 },
-  { x: 0.52, y: 0.32, rx: 0.24, ry: 0.24, w: 0.95 },
-  { x: 0.72, y: 0.45, rx: 0.20, ry: 0.28, w: 0.95 },
-  { x: 0.46, y: 0.60, rx: 0.22, ry: 0.22, w: 0.9 },
-  { x: 0.44, y: 0.79, rx: 0.10, ry: 0.12, w: 0.75 },
-  { x: 0.86, y: 0.72, rx: 0.085, ry: 0.10, w: 0.6 },
-  { x: 0.13, y: 0.72, rx: 0.075, ry: 0.09, w: 0.55 },
-  { x: 0.66, y: 0.16, rx: 0.14, ry: 0.10, w: 0.6 },
-  // islands out in the western and eastern seas
-  { x: 0.925, y: 0.30, rx: 0.048, ry: 0.062, w: 0.52 },
-  { x: 0.095, y: 0.315, rx: 0.05, ry: 0.07, w: 0.46 },
-  { x: 0.20, y: 0.545, rx: 0.055, ry: 0.075, w: 0.44 },
-  // bites taken out of the coast so it is not one smooth ring
-  { x: 0.375, y: 0.205, rx: 0.105, ry: 0.062, w: -0.6 },
-  { x: 0.575, y: 0.155, rx: 0.08, ry: 0.05, w: -0.42 },
-  { x: 0.245, y: 0.505, rx: 0.07, ry: 0.09, w: -0.36 }
-];
-
-function landValue(nx, ny) {
-  let sum = 0;
-  for (const b of BLOBS) {
-    const dx = (nx - b.x) / b.rx;
-    const dy = (ny - b.y) / b.ry;
-    sum += b.w * Math.exp(-(dx * dx + dy * dy) * 1.55);
-  }
-  const detail = nLand.fbm(nx * 5.2, ny * 5.2, 5);
-  const rough = nLand.fbm(nx * 16 + 40, ny * 16 + 40, 3);
-  return sum * 0.95 + (detail - 0.5) * 0.85 + (rough - 0.5) * 0.22;
-}
-
-// ---------------------------------------------------------------- grids
-
-const isWater = new Uint8Array(GW * GH);
-const elev = new Float32Array(GW * GH);
-const urban = new Float32Array(GW * GH);
-const provLab = new Int16Array(GW * GH).fill(-1);
-const countryLab = new Int16Array(GW * GH).fill(-1);
-
-const cxOf = (i) => (i % GW) * CELL + CELL / 2;
-const cyOf = (i) => Math.floor(i / GW) * CELL + CELL / 2;
-
-for (let gy = 0; gy < GH; gy++) {
-  for (let gx = 0; gx < GW; gx++) {
-    const i = gy * GW + gx;
-    const nx = (gx + 0.5) / GW;
-    const ny = (gy + 0.5) / GH;
-    const wx = (gx + 0.5) * CELL;
-    const wy = (gy + 0.5) * CELL;
-    if (landValue(nx, ny) < 0.52) {
-      isWater[i] = 1;
-      continue;
-    }
-    elev[i] = nElev.fbm(wx * 0.0021 + 90, wy * 0.0021 + 90, 4);
-    urban[i] = nUrban.fbm(wx * 0.0038 + 12, wy * 0.0038 + 12, 3);
-  }
-}
-
-// ---------------------------------------------------------------- seeds
-
-const countrySeeds = COUNTRIES.map((c, i) => ({ id: i, x: c.at[0] * W, y: c.at[1] * H }));
-
-function isLandAtWorld(x, y) {
-  const gx = clamp(Math.floor(x / CELL), 0, GW - 1);
-  const gy = clamp(Math.floor(y / CELL), 0, GH - 1);
-  return !isWater[gy * GW + gx];
-}
-
-/** Snap a point to the nearest land cell center, or null if nothing near. */
-function snapToLand(x, y, maxRadius = 26) {
-  if (isLandAtWorld(x, y)) return { x, y };
-  for (let r = CELL; r <= maxRadius; r += CELL) {
-    for (let a = 0; a < 16; a++) {
-      const ang = (a / 16) * Math.PI * 2;
-      const px = x + Math.cos(ang) * r;
-      const py = y + Math.sin(ang) * r;
-      if (isLandAtWorld(px, py)) return { x: px, y: py };
-    }
-  }
-  return null;
-}
-
-const placedCountries = countrySeeds.map((s) => {
-  const p = snapToLand(s.x, s.y, 120) ?? { x: s.x, y: s.y };
-  return { ...s, x: p.x, y: p.y };
-});
-
-// Province seeds: poisson style rejection with a minimum spacing.
-const MIN_SPACING = 96;
-const seeds = [];
-for (let attempt = 0; attempt < 90000 && seeds.length < 210; attempt++) {
-  const x = rnd() * W;
-  const y = rnd() * H;
-  if (!isLandAtWorld(x, y)) continue;
-  let ok = true;
-  for (const s of seeds) {
-    const dx = s.x - x;
-    const dy = s.y - y;
-    if (dx * dx + dy * dy < MIN_SPACING * MIN_SPACING) {
-      ok = false;
-      break;
-    }
-  }
-  if (ok) seeds.push({ x, y });
-}
-
-// ---------------------------------------------------------------- labelling
-
-const warped = new Float32Array(GW * GH * 2);
-for (let gy = 0; gy < GH; gy++) {
-  for (let gx = 0; gx < GW; gx++) {
-    const i = gy * GW + gx;
-    if (isWater[i]) continue;
-    const wx = (gx + 0.5) * CELL;
-    const wy = (gy + 0.5) * CELL;
-    const ax = (nWarp.fbm(wx * 0.0024, wy * 0.0024, 4) - 0.5) * 150;
-    const ay = (nWarp.fbm(wx * 0.0024 + 57.3, wy * 0.0024 + 57.3, 4) - 0.5) * 150;
-    warped[i * 2] = wx + ax;
-    warped[i * 2 + 1] = wy + ay;
-  }
-}
-
-for (let gy = 0; gy < GH; gy++) {
-  for (let gx = 0; gx < GW; gx++) {
-    const i = gy * GW + gx;
-    if (isWater[i]) continue;
-    const px = warped[i * 2];
-    const py = warped[i * 2 + 1];
-    let best = -1;
-    let bestD = Infinity;
-    for (let s = 0; s < seeds.length; s++) {
-      const dx = seeds[s].x - px;
-      const dy = seeds[s].y - py;
-      const d = dx * dx + dy * dy;
-      if (d < bestD) {
-        bestD = d;
-        best = s;
-      }
-    }
-    provLab[i] = best;
-  }
-}
-
-// Province to country by the nearest country seed to the province centroid.
-const provCellCount = new Int32Array(seeds.length);
-const provSumX = new Float64Array(seeds.length);
-const provSumY = new Float64Array(seeds.length);
-for (let i = 0; i < provLab.length; i++) {
-  const p = provLab[i];
-  if (p < 0) continue;
-  provCellCount[p]++;
-  provSumX[p] += cxOf(i);
-  provSumY[p] += cyOf(i);
-}
-
-const provCentroid = seeds.map((s, i) => {
-  const n = provCellCount[i] || 1;
-  return { x: provSumX[i] / n, y: provSumY[i] / n };
-});
-
-const provCountry = new Int16Array(seeds.length);
-for (let p = 0; p < seeds.length; p++) {
-  let best = 0;
-  let bestD = Infinity;
-  for (const c of placedCountries) {
-    const dx = c.x - provCentroid[p].x;
-    const dy = c.y - provCentroid[p].y;
-    const d = dx * dx + dy * dy;
-    if (d < bestD) {
-      bestD = d;
-      best = c.id;
-    }
-  }
-  provCountry[p] = best;
-}
-
-for (let i = 0; i < provLab.length; i++) {
-  const p = provLab[i];
-  if (p < 0) continue;
-  countryLab[i] = provCountry[p];
-}
 
 // ---------------------------------------------------------------- geometry
 
-function vertexKey(x, y) {
-  return y * (GW + 1) + x;
-}
-
-/**
- * Trace boundaries of a label grid. Cells with the same label that touch are
- * one region. Returns a map label -> array of loops in world coordinates.
- */
-function traceGrid(lab) {
-  const segsByLabel = new Map();
-
-  const push = (label, ax, ay, bx, by) => {
-    let list = segsByLabel.get(label);
-    if (!list) {
-      list = [];
-      segsByLabel.set(label, list);
-    }
-    list.push(vertexKey(ax, ay), vertexKey(bx, by));
-  };
-
-  for (let gy = 0; gy < GH; gy++) {
-    for (let gx = 0; gx < GW; gx++) {
-      const i = gy * GW + gx;
-      const l = lab[i];
-      if (l < 0) continue;
-      const right = gx + 1 < GW ? lab[i + 1] : -1;
-      const left = gx > 0 ? lab[i - 1] : -1;
-      const up = gy > 0 ? lab[i - GW] : -1;
-      const down = gy + 1 < GH ? lab[i + GW] : -1;
-      if (right !== l) push(l, gx + 1, gy, gx + 1, gy + 1);
-      if (left !== l) push(l, gx, gy, gx, gy + 1);
-      if (up !== l) push(l, gx, gy, gx + 1, gy);
-      if (down !== l) push(l, gx, gy + 1, gx + 1, gy + 1);
-    }
-  }
-
-  const out = new Map();
-  for (const [label, flat] of segsByLabel) {
-    const count = flat.length / 2;
-    const used = new Uint8Array(count);
-    const atVertex = new Map();
-    for (let s = 0; s < count; s++) {
-      for (const key of [flat[s * 2], flat[s * 2 + 1]]) {
-        let list = atVertex.get(key);
-        if (!list) {
-          list = [];
-          atVertex.set(key, list);
-        }
-        list.push(s);
-      }
-    }
-
-    const loops = [];
-    const toWorld = (key) => {
-      const vy = Math.floor(key / (GW + 1));
-      const vx = key - vy * (GW + 1);
-      return [vx * CELL, vy * CELL];
-    };
-
-    for (let s = 0; s < count; s++) {
-      if (used[s]) continue;
-      used[s] = 1;
-      const startKey = flat[s * 2];
-      let key = flat[s * 2 + 1];
-      const pts = [toWorld(startKey)];
-      let guard = 0;
-      while (key !== startKey && guard++ < count + 4) {
-        pts.push(toWorld(key));
-        const options = atVertex.get(key) ?? [];
-        let next = -1;
-        for (const candidate of options) {
-          if (!used[candidate]) {
-            next = candidate;
-            break;
-          }
-        }
-        if (next < 0) break;
-        used[next] = 1;
-        const a = flat[next * 2];
-        const b = flat[next * 2 + 1];
-        key = a === key ? b : a;
-      }
-      if (pts.length > 3) loops.push(pts);
-    }
-    out.set(label, loops);
-  }
-  return out;
-}
-
-function polyArea(pts) {
-  let a = 0;
-  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-    a += pts[j][0] * pts[i][1] - pts[i][0] * pts[j][1];
-  }
-  return a / 2;
-}
-
-function simplifyOpen(pts, epsilon) {
+function rdp(pts, tol) {
   if (pts.length < 3) return pts;
   const keep = new Uint8Array(pts.length);
   keep[0] = 1;
   keep[pts.length - 1] = 1;
   const stack = [[0, pts.length - 1]];
-  const epsSq = epsilon * epsilon;
+  const tolSq = tol * tol;
 
   while (stack.length) {
     const [first, last] = stack.pop();
@@ -492,7 +50,7 @@ function simplifyOpen(pts, epsilon) {
       const px = pts[i][0] - ax;
       const py = pts[i][1] - ay;
       let d;
-      if (lenSq < 1e-9) {
+      if (lenSq < 1e-12) {
         d = px * px + py * py;
       } else {
         const t = clamp((px * dx + py * dy) / lenSq, 0, 1);
@@ -505,332 +63,469 @@ function simplifyOpen(pts, epsilon) {
         idx = i;
       }
     }
-    if (maxD > epsSq && idx > 0) {
+    if (maxD > tolSq && idx > 0) {
       keep[idx] = 1;
       stack.push([first, idx], [idx, last]);
     }
   }
-
   const out = [];
   for (let i = 0; i < pts.length; i++) if (keep[i]) out.push(pts[i]);
   return out;
 }
 
-function simplifyClosed(pts, epsilon) {
-  if (pts.length < 5) return pts;
-  let far = 0;
-  let farD = -1;
-  for (let i = 1; i < pts.length; i++) {
-    const dx = pts[i][0] - pts[0][0];
-    const dy = pts[i][1] - pts[0][1];
-    const d = dx * dx + dy * dy;
-    if (d > farD) {
-      farD = d;
-      far = i;
-    }
+function ringToWorld(ring, tolerance) {
+  const pts = [];
+  for (const c of ring) pts.push([c[0], c[1]]);
+  if (pts.length > 2) {
+    const first = pts[0];
+    const last = pts[pts.length - 1];
+    if (first[0] === last[0] && first[1] === last[1]) pts.pop();
   }
-  const a = simplifyOpen(pts.slice(0, far + 1), epsilon);
-  const b = simplifyOpen(pts.slice(far).concat([pts[0]]), epsilon);
-  return a.slice(0, -1).concat(b.slice(0, -1));
-}
-
-function smoothClosed(pts, iterations = 2) {
-  let cur = pts;
-  for (let it = 0; it < iterations; it++) {
-    // each pass replaces every corner with two points near it, which rounds
-    // the staircase that comes out of boundary tracing
-    const expanded = [];
-    for (let i = 0; i < cur.length; i++) {
-      const p = cur[i];
-      const q = cur[(i + 1) % cur.length];
-      expanded.push([p[0] * 0.75 + q[0] * 0.25, p[1] * 0.75 + q[1] * 0.25]);
-      expanded.push([p[0] * 0.25 + q[0] * 0.75, p[1] * 0.25 + q[1] * 0.75]);
-    }
-    cur = expanded;
-  }
-  return cur;
-}
-
-function toFlatLoop(pts) {
+  if (pts.length < 3) return null;
+  const simple = rdp(pts.concat([pts[0]]), tolerance);
   const flat = [];
-  for (const [x, y] of pts) {
-    flat.push(Math.round(x * 10) / 10, Math.round(y * 10) / 10);
+  let lastX = NaN;
+  let lastY = NaN;
+  for (const [lon, lat] of simple) {
+    const x = round1(projX(lon));
+    const y = round1(projY(lat));
+    if (x === lastX && y === lastY) continue;
+    flat.push(x, y);
+    lastX = x;
+    lastY = y;
   }
-  return flat;
+  return flat.length >= 6 ? flat : null;
 }
 
-/** Simplified polygons for rendering, one entry per loop. */
-function cleanLoops(rawLoops, minArea) {
-  const loops = [];
-  for (const loop of rawLoops) {
-    if (Math.abs(polyArea(loop)) < minArea) continue;
-    let pts = simplifyClosed(loop, 2.4);
-    pts = smoothClosed(pts, 2);
-    pts = simplifyClosed(pts, 1.1);
-    if (pts.length >= 3) loops.push(toFlatLoop(pts));
+function ringArea(flat) {
+  let a = 0;
+  for (let i = 0, j = flat.length - 2; i < flat.length; j = i, i += 2) {
+    a += flat[j] * flat[i + 1] - flat[i] * flat[j + 1];
   }
-  return loops;
+  return a / 2;
 }
 
-const provShapes = traceGrid(provLab);
-const countryShapes = traceGrid(countryLab);
-const landLab = new Int16Array(GW * GH);
-for (let i = 0; i < GW * GH; i++) landLab[i] = isWater[i] ? -1 : 0;
-const landShapes = traceGrid(landLab);
-
-// ---------------------------------------------------------------- names
-
-class NamePool {
-  constructor(country) {
-    this.country = country;
-    this.used = new Set();
-  }
-
-  province() {
-    const { stems, provinceSuffix } = this.country;
-    for (let tries = 0; tries < 40; tries++) {
-      const name = pick(stems) + pick(provinceSuffix);
-      if (!this.used.has(name)) {
-        this.used.add(name);
-        return name;
-      }
-    }
-    const fallback = 'Upper ' + pick(stems) + pick(provinceSuffix);
-    this.used.add(fallback);
-    return fallback;
-  }
-
-  city() {
-    const { stems, citySuffix } = this.country;
-    for (let tries = 0; tries < 60; tries++) {
-      const name = pick(stems) + pick(citySuffix);
-      if (!this.used.has(name)) {
-        this.used.add(name);
-        return name;
-      }
-    }
-    const fallback = 'Little ' + pick(stems) + pick(citySuffix);
-    this.used.add(fallback);
-    return fallback;
-  }
-}
-
-function pick(arr) {
-  return arr[Math.floor(rnd() * arr.length)];
-}
-
-const pools = COUNTRIES.map((c) => new NamePool(c));
-
-// ---------------------------------------------------------------- terrain
-
-function classifyTerrain(provinceId) {
-  let sumElev = 0;
-  let sumUrban = 0;
-  let n = 0;
-  for (let i = 0; i < provLab.length; i++) {
-    if (provLab[i] !== provinceId) continue;
-    n++;
-    sumElev += elev[i];
-    sumUrban += urban[i];
-  }
-  if (!n) return { terrain: 'plains', meanElev: 0.5, meanUrban: 0.5 };
-  const meanElev = sumElev / n;
-  const meanUrban = sumUrban / n;
-  const gy = Math.floor(seedIndexOf(provinceId) / GW);
-  const lat = gy / GH;
-
-  let terrain = 'plains';
-  if (lat < 0.16) terrain = 'tundra';
-  else if (lat > 0.78) terrain = 'desert';
-  else if (meanElev > 0.615) terrain = 'mountains';
-  else if (meanElev > 0.545) terrain = 'hills';
-  else if (meanUrban < 0.40) terrain = 'forest';
-  else if (meanElev < 0.40) terrain = 'marsh';
-  else terrain = 'plains';
-
-  return { terrain, meanElev, meanUrban };
-}
-
-function seedIndexOf(provinceId) {
-  const s = seeds[provinceId];
-  return Math.floor(s.y / CELL) * GW + Math.floor(s.x / CELL);
-}
-
-const DENSITY = {
-  plains: 1.0,
-  hills: 0.62,
-  mountains: 0.22,
-  forest: 0.7,
-  marsh: 0.35,
-  desert: 0.12,
-  tundra: 0.15
-};
-
-// Cities: best urban cells in the province, kept apart from each other.
-const cities = [];
-const provinceCities = new Map();
-const cityIdByProvince = new Map();
-
-for (let p = 0; p < seeds.length; p++) {
-  const info = classifyTerrain(p);
-  const cells = [];
-  for (let i = 0; i < provLab.length; i++) {
-    if (provLab[i] !== p) continue;
-    const x = cxOf(i);
-    const y = cyOf(i);
-    let coastal = false;
-    const gx = i % GW;
-    const gy = Math.floor(i / GW);
-    for (const [dx, dy] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1]
-    ]) {
-      const nx = gx + dx;
-      const ny = gy + dy;
-      if (nx < 0 || ny < 0 || nx >= GW || ny >= GH || isWater[ny * GW + nx]) coastal = true;
-    }
-    const score = urban[i] + (coastal ? 0.22 : 0) + nDense.noise(x * 0.01, y * 0.01) * 0.15;
-    cells.push({ x, y, score, coastal });
-  }
-  cells.sort((a, b) => b.score - a.score);
-  const want = cells.length > 900 ? 3 : cells.length > 420 ? 2 : 1;
-  const chosen = [];
-  for (const cell of cells) {
-    if (chosen.length >= want) break;
-    let ok = true;
-    for (const c of chosen) {
-      const dx = c.x - cell.x;
-      const dy = c.y - cell.y;
-      if (dx * dx + dy * dy < 130 * 130) {
-        ok = false;
-        break;
-      }
-    }
-    if (ok) chosen.push(cell);
-  }
-
-  const ids = [];
-  chosen.forEach((cell, idx) => {
-    const density = DENSITY[info.terrain] ?? 0.5;
-    const base = 3200 + Math.round(cell.score * 9000) + Math.round(provCellCount[p] * 12);
-    const pop = Math.round(base * (idx === 0 ? 1.7 : 0.75) * (0.7 + density * 0.6));
-    const city = {
-      id: cities.length,
-      name: '',
-      provinceId: p,
-      countryId: provCountry[p],
-      x: Math.round(cell.x * 10) / 10,
-      y: Math.round(cell.y * 10) / 10,
-      pop,
-      capital: false
-    };
-    cities.push(city);
-    ids.push(city.id);
-  });
-  provinceCities.set(p, ids);
-}
-
-// Capital: the province closest to the country seed, and its biggest city.
-const countryCapitalProvince = new Int16Array(COUNTRIES.length).fill(-1);
-for (const c of placedCountries) {
-  let best = -1;
-  let bestD = Infinity;
-  for (let p = 0; p < seeds.length; p++) {
-    if (provCountry[p] !== c.id) continue;
-    const dx = provCentroid[p].x - c.x;
-    const dy = provCentroid[p].y - c.y;
-    const d = dx * dx + dy * dy;
-    if (d < bestD) {
-      bestD = d;
-      best = p;
-    }
-  }
-  countryCapitalProvince[c.id] = best;
-}
-
-for (let ci = 0; ci < COUNTRIES.length; ci++) {
-  const p = countryCapitalProvince[ci];
-  if (p < 0) continue;
-  const ids = provinceCities.get(p) ?? [];
-  let best = -1;
-  let bestPop = -1;
-  for (const id of ids) {
-    if (cities[id].pop > bestPop) {
-      bestPop = cities[id].pop;
-      best = id;
-    }
-  }
-  if (best >= 0) {
-    cities[best].capital = true;
-    countryCapitalProvince[ci] = p;
-  }
-}
-
-const provinces = [];
-for (let p = 0; p < seeds.length; p++) {
-  const loops = cleanLoops(provShapes.get(p) ?? [], 220);
-  if (!loops.length) continue;
-  const info = classifyTerrain(p);
-  const density = DENSITY[info.terrain] ?? 0.5;
+function bboxOf(loops) {
   let x0 = Infinity;
   let y0 = Infinity;
   let x1 = -Infinity;
   let y1 = -Infinity;
   for (const loop of loops) {
     for (let i = 0; i < loop.length; i += 2) {
-      x0 = Math.min(x0, loop[i]);
-      x1 = Math.max(x1, loop[i]);
-      y0 = Math.min(y0, loop[i + 1]);
-      y1 = Math.max(y1, loop[i + 1]);
+      if (loop[i] < x0) x0 = loop[i];
+      if (loop[i] > x1) x1 = loop[i];
+      if (loop[i + 1] < y0) y0 = loop[i + 1];
+      if (loop[i + 1] > y1) y1 = loop[i + 1];
     }
   }
-  const pop = Math.round(provCellCount[p] * 26 * (0.55 + density * 0.9) * (0.8 + nDense.fbm(provCentroid[p].x * 0.004, provCentroid[p].y * 0.004, 3) * 0.6));
-  const cityIds = provinceCities.get(p) ?? [];
+  return [x0, y0, x1, y1];
+}
+
+function geometryRings(geometry) {
+  if (!geometry) return [];
+  if (geometry.type === 'Polygon') return geometry.coordinates;
+  if (geometry.type === 'MultiPolygon') {
+    const out = [];
+    for (const poly of geometry.coordinates) for (const ring of poly) out.push(ring);
+    return out;
+  }
+  return [];
+}
+
+function shapesFor(geometry, tolerance, minArea) {
+  const loops = [];
+  for (const ring of geometryRings(geometry)) {
+    const flat = ringToWorld(ring, tolerance);
+    if (!flat) continue;
+    if (Math.abs(ringArea(flat)) < minArea) continue;
+    loops.push(flat);
+  }
+  return loops;
+}
+
+function pointInLoops(loops, x, y) {
+  let inside = false;
+  for (const loop of loops) {
+    for (let i = 0, j = loop.length - 2; i < loop.length; j = i, i += 2) {
+      const xi = loop[i];
+      const yi = loop[i + 1];
+      const xj = loop[j];
+      const yj = loop[j + 1];
+      if (yi > y !== yj > y) {
+        const xc = ((xj - xi) * (y - yi)) / (yj - yi) + xi;
+        if (x < xc) inside = !inside;
+      }
+    }
+  }
+  return inside;
+}
+
+function centroidOf(loops) {
+  // area weighted centroid of the biggest ring is good enough for labels
+  let best = null;
+  let bestArea = -1;
+  for (const loop of loops) {
+    const a = Math.abs(ringArea(loop));
+    if (a > bestArea) {
+      bestArea = a;
+      best = loop;
+    }
+  }
+  if (!best) return [0, 0];
+  let a = 0;
+  let cx = 0;
+  let cy = 0;
+  for (let i = 0, j = best.length - 2; i < best.length; j = i, i += 2) {
+    const cross = best[j] * best[i + 1] - best[i] * best[j + 1];
+    a += cross;
+    cx += (best[j] + best[i]) * cross;
+    cy += (best[j + 1] + best[i + 1]) * cross;
+  }
+  if (Math.abs(a) < 1e-9) return [best[0], best[1]];
+  return [cx / (3 * a), cy / (3 * a)];
+}
+
+// ---------------------------------------------------------------- data
+
+console.log('reading natural earth');
+const countriesGeo = read('ne_10m_admin_0_countries.geojson');
+const provincesGeo = read('ne_10m_admin_1_states_provinces.geojson');
+const citiesGeo = read('ne_50m_populated_places.geojson');
+const lakesGeo = read('ne_50m_lakes.geojson');
+const seasGeo = read('ne_50m_geography_marine_polys.geojson');
+const regionsGeo = read('ne_50m_geography_regions_polys.geojson');
+
+// Muted political tones, the sort of palette a printed atlas would use.
+const PALETTE = [
+  '#8ea3bb',
+  '#a99bc0',
+  '#c0a878',
+  '#ad8079',
+  '#93ab8b',
+  '#7d9f99',
+  '#b0b083',
+  '#c6b198',
+  '#96879f',
+  '#8898a4',
+  '#c4a869',
+  '#b89191',
+  '#93a18c'
+];
+
+// ---------------------------------------------------------------- countries
+
+const countries = [];
+const countryByCode = new Map();
+
+for (const f of countriesGeo.features) {
+  const p = f.properties;
+  const loops = shapesFor(f.geometry, 0.03, 30);
+  if (!loops.length) continue;
+  const code = p.ADM0_A3 || p.ISO_A3 || String(countries.length);
+  const id = countries.length;
+  const isIce = /Antarctica/i.test(p.NAME || '');
+  const color = isIce
+    ? '#e0e1d6'
+    : PALETTE[(Number(p.MAPCOLOR13) || 1) - 1] ?? PALETTE[0];
+  const country = {
+    id,
+    code,
+    name: p.NAME || p.ADMIN || code,
+    continent: p.CONTINENT || '',
+    subregion: p.SUBREGION || '',
+    color,
+    pop: Math.max(0, Number(p.POP_EST) || 0),
+    labelX: p.LABEL_X != null ? round1(projX(p.LABEL_X)) : 0,
+    labelY: p.LABEL_Y != null ? round1(projY(p.LABEL_Y)) : 0,
+    loops,
+    bbox: bboxOf(loops),
+    provinces: [],
+    cities: []
+  };
+  countries.push(country);
+  if (!countryByCode.has(code)) countryByCode.set(code, country);
+}
+
+// Some first level units point at a code with no admin-0 feature (breakaways,
+// small dependencies). Give those their own entry so every province has an owner.
+function countryForUnit(props) {
+  const code = props.adm0_a3 || props.sov_a3;
+  const found = code ? countryByCode.get(code) : null;
+  if (found) return found;
+  const id = countries.length;
+  const country = {
+    id,
+    code: code || 'UNK' + id,
+    name: props.admin || props.geonunit || 'Unclaimed',
+    continent: '',
+    subregion: '',
+    color: PALETTE[(id * 5) % PALETTE.length],
+    pop: 0,
+    labelX: 0,
+    labelY: 0,
+    loops: [],
+    bbox: [0, 0, 0, 0],
+    provinces: [],
+    cities: []
+  };
+  countries.push(country);
+  countryByCode.set(code || country.code, country);
+  return country;
+}
+
+// ---------------------------------------------------------------- provinces
+
+const provinces = [];
+for (const f of provincesGeo.features) {
+  const p = f.properties;
+  const loops = shapesFor(f.geometry, 0.032, 12);
+  if (!loops.length) continue;
+  const country = countryForUnit(p);
+  const bbox = bboxOf(loops);
+  const name = (p.name || p.name_alt || p.admin || 'District').trim();
   provinces.push({
-    id: p,
-    name: '',
-    countryId: provCountry[p],
-    terrain: info.terrain,
-    capital: countryCapitalProvince[provCountry[p]] === p,
-    pop,
-    x: Math.round(provCentroid[p].x * 10) / 10,
-    y: Math.round(provCentroid[p].y * 10) / 10,
-    bbox: [x0, y0, x1, y1],
-    cities: cityIds,
+    id: provinces.length,
+    name,
+    countryId: country.id,
+    terrain: 'plains',
+    capital: false,
+    pop: 0,
+    x: p.longitude != null ? round1(projX(p.longitude)) : round1((bbox[0] + bbox[2]) / 2),
+    y: p.latitude != null ? round1(projY(p.latitude)) : round1((bbox[1] + bbox[3]) / 2),
+    bbox,
+    cities: [],
     loops
   });
+  country.provinces.push(provinces.length - 1);
 }
 
-// Province names, biggest first, so the good short names land on big provinces.
-const byCountry = new Map();
-for (const p of provinces) {
-  if (!byCountry.has(p.countryId)) byCountry.set(p.countryId, []);
-  byCountry.get(p.countryId).push(p);
-}
-for (const [countryId, list] of byCountry) {
-  list.sort((a, b) => b.pop - a.pop);
-  for (const p of list) p.name = pools[countryId].province();
+// ---------------------------------------------------------------- cities
+
+const cityFeatures = citiesGeo.features
+  .map((f) => f.properties)
+  .filter((p) => p.LATITUDE != null && p.LONGITUDE != null)
+  .filter((p) => (Number(p.POP_MAX) || 0) > 0 || Number(p.ADM0CAP) === 1);
+
+const cities = [];
+const provinceBoxes = provinces.map((p) => p.bbox);
+
+function provinceAt(x, y) {
+  for (let i = 0; i < provinces.length; i++) {
+    const b = provinceBoxes[i];
+    if (x < b[0] || x > b[2] || y < b[1] || y > b[3]) continue;
+    if (pointInLoops(provinces[i].loops, x, y)) return provinces[i];
+  }
+  return null;
 }
 
-const provinceById = new Map(provinces.map((p) => [p.id, p]));
-for (const city of cities) {
-  const province = provinceById.get(city.provinceId);
+const seenCity = new Set();
+
+for (const p of cityFeatures) {
+  const name = (p.NAME || p.NAMEASCII || '').trim();
+  if (!name) continue;
+  const x = round1(projX(p.LONGITUDE));
+  const y = round1(projY(p.LATITUDE));
+  const province = provinceAt(x, y);
   if (!province) continue;
-  city.name = pools[city.countryId].city();
+
+  const key = name + ':' + province.id;
+  if (seenCity.has(key)) continue;
+  seenCity.add(key);
+
+  const isCapital = Number(p.ADM0CAP) === 1;
+  const pop = Math.max(2000, Math.round(Number(p.POP_MAX) || 12000));
+  const city = {
+    id: cities.length,
+    name,
+    provinceId: province.id,
+    countryId: province.countryId,
+    x,
+    y,
+    pop,
+    capital: isCapital
+  };
+  cities.push(city);
+  province.cities.push(city.id);
+  countries[province.countryId].cities.push(city.id);
+  if (province.cities.length === 1) province.pop = 0;
+}
+
+// ---------------------------------------------------------------- numbers
+
+const TERRAIN_BY_LAT = (lat) => {
+  const a = Math.abs(lat);
+  if (a > 66) return 'tundra';
+  if (a > 55) return 'forest';
+  if (a > 42) return 'plains';
+  if (a > 33) return 'hills';
+  if (a > 20) return 'desert';
+  return 'rainforest';
+};
+
+for (const province of provinces) {
+  const lat = 90 - ((province.y / H) * 180);
+  province.terrain = TERRAIN_BY_LAT(lat);
+  const area = Math.abs(ringArea(province.loops[0] ?? [])) / (W * H);
+  const own = province.cities.reduce((sum, id) => sum + cities[id].pop, 0);
+  province.pop = own > 0 ? Math.round(own * 2.4) : Math.round(area * 240e6);
+}
+
+for (const country of countries) {
+  if (country.pop <= 0) {
+    country.pop = country.provinces.reduce((sum, id) => sum + provinces[id].pop, 0);
+  }
+  if (!country.provinces.length) continue;
+  // capital province: the one holding the capital city, else the biggest
+  const capitalCity = country.cities.map((id) => cities[id]).find((c) => c.capital);
+  const holder = capitalCity ? provinces[capitalCity.provinceId] : null;
+  const fallback = country.provinces
+    .map((id) => provinces[id])
+    .sort((a, b) => b.pop - a.pop)[0];
+  const chosen = holder ?? fallback;
+  if (chosen) chosen.capital = true;
+  country.capitalCityId = capitalCity ? capitalCity.id : -1;
+  country.capitalProvinceId = chosen ? chosen.id : -1;
+  if (!country.labelX) {
+    const big = country.provinces.map((id) => provinces[id]).sort((a, b) => b.pop - a.pop)[0];
+    if (big) {
+      country.labelX = big.x;
+      country.labelY = big.y;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- water
+
+const lakes = [];
+for (const f of lakesGeo.features) {
+  const loops = shapesFor(f.geometry, 0.02, 40);
+  if (!loops.length) continue;
+  const c = centroidOf(loops);
+  lakes.push({ name: f.properties.name || '', x: round1(c[0]), y: round1(c[1]), loops });
+}
+
+// Named physical regions: mountains, deserts, plateaus. They give the land
+// some relief without a heightmap.
+const REGION_KINDS = new Set([
+  'Range/mtn', 'Desert', 'Plateau', 'Tundra', 'Plain', 'Basin',
+  'Wetlands', 'Foothills', 'Valley', 'Lowland'
+]);
+
+const regions = [];
+for (const f of regionsGeo.features) {
+  const kind = f.properties.FEATURECLA;
+  if (!REGION_KINDS.has(kind)) continue;
+  const loops = shapesFor(f.geometry, 0.06, 90);
+  if (!loops.length) continue;
+  regions.push({ kind, loops });
+}
+
+const seas = [];
+for (const f of seasGeo.features) {
+  const p = f.properties;
+  if (!p.name) continue;
+  const c = centroidOf(shapesFor(f.geometry, 0.2, 0));
+  const lx = p.label_x != null ? projX(p.label_x) : c[0];
+  const ly = p.label_y != null ? projY(p.label_y) : c[1];
+  seas.push({
+    name: p.name,
+    x: round1(lx),
+    y: round1(ly),
+    rank: Number(p.scalerank) || 6
+  });
 }
 
 // ---------------------------------------------------------------- people
 
+const NAME_POOLS = {
+  anglo: {
+    given: ['James', 'Margaret', 'Oliver', 'Charlotte', 'Thomas', 'Eleanor', 'William', 'Grace', 'Daniel', 'Ruth', 'Patrick', 'Alice', 'Sean', 'Nora'],
+    family: ['Whitfield', 'Hale', 'Brennan', 'Carter', 'Mercer', 'Doyle', 'Foster', 'Quinn', 'Lambert', 'Sutton', 'Hayes', 'Barlow', 'Reid', 'Mason']
+  },
+  latin: {
+    given: ['Mateo', 'Sofía', 'Luis', 'Camila', 'Diego', 'Valeria', 'Andrés', 'Lucía', 'Carlos', 'Mariana', 'Javier', 'Paula', 'Rafael', 'Elena'],
+    family: ['Navarro', 'Rivera', 'Fuentes', 'Cabrera', 'Ortiz', 'Salazar', 'Ibarra', 'Pineda', 'Cordero', 'Vargas', 'Aguilar', 'Reyes', 'Molina', 'Castro']
+  },
+  germanic: {
+    given: ['Lukas', 'Anna', 'Felix', 'Klara', 'Moritz', 'Johanna', 'Stefan', 'Greta', 'Tobias', 'Lena', 'Matthias', 'Ida', 'Jonas', 'Emma'],
+    family: ['Brandt', 'Keller', 'Vogel', 'Hartmann', 'Schulz', 'Wagner', 'Krause', 'Neumann', 'Berger', 'Fischer', 'Lorenz', 'Seidel', 'Busch', 'Roth']
+  },
+  slavic: {
+    given: ['Marek', 'Zofia', 'Piotr', 'Ivana', 'Tomáš', 'Lena', 'Dmitri', 'Katya', 'Andrei', 'Milena', 'Pavel', 'Olena', 'Nikola', 'Svetla'],
+    family: ['Kowalski', 'Novak', 'Petrov', 'Horák', 'Ivanov', 'Mazur', 'Dvořák', 'Sokolov', 'Babič', 'Zielinski', 'Kováč', 'Popov', 'Jurić', 'Witek']
+  },
+  nordic: {
+    given: ['Erik', 'Ingrid', 'Lars', 'Sigrid', 'Nils', 'Astrid', 'Anders', 'Freja', 'Magnus', 'Linnea', 'Johan', 'Tove', 'Henrik', 'Maja'],
+    family: ['Lindqvist', 'Berg', 'Sandvik', 'Holm', 'Nyholm', 'Dahl', 'Strand', 'Ek', 'Aalto', 'Hedlund', 'Vik', 'Sørensen', 'Lund', 'Björk']
+  },
+  turkic: {
+    given: ['Emre', 'Zeynep', 'Kerem', 'Elif', 'Burak', 'Selin', 'Mert', 'Deniz', 'Onur', 'Ayşe', 'Cem', 'Defne', 'Tolga', 'İpek'],
+    family: ['Yılmaz', 'Demir', 'Kaya', 'Şahin', 'Çelik', 'Aydın', 'Öztürk', 'Arslan', 'Doğan', 'Koç', 'Kurt', 'Polat', 'Erdem', 'Aksoy']
+  },
+  arabic: {
+    given: ['Omar', 'Layla', 'Yousef', 'Nour', 'Karim', 'Salma', 'Tariq', 'Hana', 'Faris', 'Rania', 'Zaid', 'Mariam', 'Sami', 'Dalia'],
+    family: ['Haddad', 'Nasser', 'Khalil', 'Saleh', 'Mansour', 'Aziz', 'Rahman', 'Farah', 'Hamdan', 'Sabbagh', 'Darwish', 'Fahmy', 'Barakat', 'Jaber']
+  },
+  african: {
+    given: ['Kwame', 'Amara', 'Tunde', 'Nia', 'Sipho', 'Zola', 'Kofi', 'Imani', 'Chidi', 'Thandi', 'Musa', 'Ayo', 'Femi', 'Lindiwe'],
+    family: ['Mensah', 'Okafor', 'Dlamini', 'Nkosi', 'Adebayo', 'Mwangi', 'Diallo', 'Traoré', 'Banda', 'Owusu', 'Mbeki', 'Kamau', 'Sow', 'Nnamdi']
+  },
+  south_asian: {
+    given: ['Aarav', 'Priya', 'Rohan', 'Ananya', 'Vikram', 'Meera', 'Aditya', 'Kavya', 'Nikhil', 'Isha', 'Rahul', 'Divya', 'Sanjay', 'Neha'],
+    family: ['Sharma', 'Iyer', 'Patel', 'Gupta', 'Reddy', 'Nair', 'Chowdhury', 'Bose', 'Rao', 'Mehta', 'Singh', 'Kulkarni', 'Das', 'Joshi']
+  },
+  east_asian: {
+    given: ['Wei', 'Mei', 'Hiroshi', 'Yuki', 'Jun', 'Aiko', 'Minho', 'Sora', 'Chen', 'Lian', 'Haruto', 'Yuna', 'Kai', 'Rin'],
+    family: ['Zhang', 'Wang', 'Tanaka', 'Sato', 'Kim', 'Park', 'Li', 'Liu', 'Wu', 'Yamamoto', 'Choi', 'Xu', 'Nakamura', 'Han']
+  },
+  se_asia: {
+    given: ['Arif', 'Sari', 'Nguyen', 'Linh', 'Somchai', 'Mali', 'Bayu', 'Thao', 'Ahmad', 'Putri', 'Minh', 'Anh', 'Rizal', 'Dewi'],
+    family: ['Santos', 'Rahman', 'Tran', 'Nguyen', 'Susanto', 'Chai', 'Putra', 'Pham', 'Hakim', 'Wijaya', 'Le', 'Sukarno', 'Lim', 'Boonmee']
+  }
+};
+
+function poolFor(country) {
+  const iso = country.code;
+  const sub = country.subregion;
+  const cont = country.continent;
+  if (['GBR', 'IRL', 'USA', 'CAN', 'AUS', 'NZL'].includes(iso)) return NAME_POOLS.anglo;
+  if (['DEU', 'AUT', 'CHE', 'NLD', 'BEL', 'LUX'].includes(iso)) return NAME_POOLS.germanic;
+  if (['SWE', 'NOR', 'DNK', 'FIN', 'ISL'].includes(iso)) return NAME_POOLS.nordic;
+  if (['TUR', 'AZE', 'KAZ', 'UZB', 'TKM', 'KGZ', 'TJK', 'MNG'].includes(iso)) return NAME_POOLS.turkic;
+  if (/South America|Central America|Caribbean/.test(sub)) return NAME_POOLS.latin;
+  if (['ESP', 'PRT', 'ITA', 'FRA', 'ROU', 'MDA', 'GRC'].includes(iso)) return NAME_POOLS.latin;
+  if (/Eastern Europe|Central Europe/.test(sub)) return NAME_POOLS.slavic;
+  if (/Western Asia|Northern Africa/.test(sub)) return NAME_POOLS.arabic;
+  if (/Southern Asia/.test(sub)) return NAME_POOLS.south_asian;
+  if (/Eastern Asia/.test(sub)) return NAME_POOLS.east_asian;
+  if (/South-Eastern Asia/.test(sub)) return NAME_POOLS.se_asia;
+  if (/Africa/.test(cont)) return NAME_POOLS.african;
+  if (/Europe/.test(cont)) return NAME_POOLS.germanic;
+  return NAME_POOLS.anglo;
+}
+
 const OCCUPATIONS = [
-  ['farmhand', 14], ['labourer', 12], ['clerk', 9], ['shopkeeper', 8],
-  ['weaver', 6], ['miner', 5], ['sailor', 4], ['teacher', 3],
-  ['clergyman', 3], ['merchant', 5], ['clerk of the court', 3],
-  ['soldier', 6], ['officer', 2], ['journalist', 2], ['lawyer', 2],
-  ['physician', 2], ['landowner', 3], ['factory hand', 7], ['student', 3],
-  ['politician', 2], ['artisan', 5], ['servant', 5], ['stable hand', 3]
+  ['teacher', 6], ['clerk', 8], ['shopkeeper', 6], ['nurse', 5], ['driver', 6],
+  ['engineer', 4], ['student', 6], ['civil servant', 4], ['accountant', 3],
+  ['mechanic', 5], ['doctor', 2], ['lawyer', 2], ['journalist', 2],
+  ['factory worker', 7], ['farmer', 9], ['soldier', 4], ['police officer', 3],
+  ['software developer', 3], ['politician', 2], ['shop assistant', 5],
+  ['construction worker', 5], ['retired', 4]
 ];
+
+// Deterministic seed for people too, so the same world gives the same cast.
+let seedState = 0x9e3779b9;
+function rnd() {
+  seedState |= 0;
+  seedState = (seedState + 0x6d2b79f5) | 0;
+  let t = Math.imul(seedState ^ (seedState >>> 15), 1 | seedState);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+function pick(list) {
+  return list[Math.floor(rnd() * list.length)];
+}
 
 function pickWeighted(list) {
   let total = 0;
@@ -843,163 +538,137 @@ function pickWeighted(list) {
   return list[0][0];
 }
 
-const gauss = () => {
+function gauss() {
   let u = 0;
   let v = 0;
   while (u === 0) u = rnd();
   while (v === 0) v = rnd();
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
-};
-
-const citiesByCountry = COUNTRIES.map(() => []);
-for (const city of cities) citiesByCountry[city.countryId].push(city);
-
-const countryWeight = citiesByCountry.map((list) => list.reduce((sum, c) => sum + c.pop, 0));
-
-const totalWeight = countryWeight.reduce((a, b) => a + b, 0);
-const playersCountry = 0;
-const playerCityPool = citiesByCountry[playersCountry].filter((c) => !c.capital && c.pop > 9000);
-const playerHome = playerCityPool.length ? pick(playerCityPool) : citiesByCountry[playersCountry][0];
+}
 
 const characters = [];
 const CHAR_COUNT = 1400;
 
-function makePerson(countryId, city, isPlayer) {
-  const country = COUNTRIES[countryId];
-  const name = pick(country.given) + ' ' + pick(country.family);
-  const age = isPlayer ? 26 : 16 + Math.floor(rnd() * 55);
-  const spread = isPlayer ? 14 : Math.min(26, 6 + city.pop / 9000);
+const cityWeights = cities.map((c) => c.pop);
+const cityTotal = cityWeights.reduce((a, b) => a + b, 0);
+
+function randomCity() {
+  let r = rnd() * cityTotal;
+  for (let i = 0; i < cities.length; i++) {
+    r -= cityWeights[i];
+    if (r <= 0) return cities[i];
+  }
+  return cities[cities.length - 1];
+}
+
+function personAt(city, isPlayer) {
+  const country = countries[city.countryId];
+  const pool = poolFor(country);
+  const name = pick(pool.given) + ' ' + pick(pool.family);
+  const province = provinces[city.provinceId];
   let x = city.x;
   let y = city.y;
-  // nudge people around their town, but never into the water
-  for (let tries = 0; tries < 14; tries++) {
-    const px = city.x + gauss() * spread;
-    const py = city.y + gauss() * spread;
-    if (isLandAtWorld(px, py)) {
-      x = px;
-      y = py;
-      break;
+  if (!isPlayer) {
+    for (let tries = 0; tries < 8; tries++) {
+      const px = city.x + gauss() * 14;
+      const py = city.y + gauss() * 14;
+      const b = province.bbox;
+      if (px > b[0] && px < b[2] && py > b[1] && py < b[3]) {
+        x = px;
+        y = py;
+        break;
+      }
     }
-  }
-  if (isPlayer) {
-    // keep the player just off the town centre so the marker reads clearly
+  } else {
     x = city.x + 6;
-    y = city.y - 4;
-    if (!isLandAtWorld(x, y)) {
-      x = city.x;
-      y = city.y;
-    }
+    y = city.y - 5;
   }
   return {
     id: -1,
     name,
-    age,
-    occupation: isPlayer ? 'clerk of the court' : pickWeighted(OCCUPATIONS),
+    age: isPlayer ? 27 : 18 + Math.floor(rnd() * 50),
+    occupation: isPlayer ? 'civil servant' : pickWeighted(OCCUPATIONS),
     cityId: city.id,
     provinceId: city.provinceId,
-    countryId,
-    x: Math.round(x * 10) / 10,
-    y: Math.round(y * 10) / 10,
-    wealth: Math.round(clamp(0.08 + gauss() * 0.18 + (isPlayer ? 0.12 : 0), 0.02, 1) * 100) / 100,
+    countryId: city.countryId,
+    x: round1(x),
+    y: round1(y),
+    wealth: Math.round(clamp(0.1 + gauss() * 0.16 + (isPlayer ? 0.1 : 0), 0.02, 1) * 100) / 100,
     friend: false,
     player: isPlayer
   };
 }
 
-const player = makePerson(playersCountry, playerHome, true);
+// The player starts in Istanbul. Change this line to start somewhere else.
+const homeCity =
+  cities.find((c) => c.name === 'Istanbul') ??
+  cities.find((c) => c.name === 'Ankara') ??
+  cities.find((c) => c.capital) ??
+  cities[0];
+
+const player = personAt(homeCity, true);
 characters.push(player);
 
-// A handful of people around the player count as friends, the rest are strangers.
-const neighbours = [];
-for (const city of citiesByCountry[playersCountry]) {
-  const dx = city.x - playerHome.x;
-  const dy = city.y - playerHome.y;
-  neighbours.push({ city, d: Math.sqrt(dx * dx + dy * dy) });
-}
-neighbours.sort((a, b) => a.d - b.d);
+// friends are people from the same town, then nearby towns
+const homeProvince = provinces[homeCity.provinceId];
+const nearby = cities
+  .filter((c) => c.id !== homeCity.id)
+  .map((c) => {
+    const p = provinces[c.provinceId];
+    const d = p.countryId === homeProvince.countryId ? 1 : 0;
+    return { city: c, score: d * 1e9 - Math.hypot(c.x - homeCity.x, c.y - homeCity.y) };
+  })
+  .sort((a, b) => b.score - a.score);
+
 let friendsMade = 0;
-for (const { city } of neighbours) {
+for (const { city } of nearby) {
   if (friendsMade >= 9) break;
-  const howMany = city.id === playerHome.id ? 5 : 1;
-  for (let i = 0; i < howMany && friendsMade < 9; i++) {
-    const person = makePerson(playersCountry, city, false);
-    person.friend = true;
-    person.age = clamp(player.age + Math.floor(gauss() * 7), 18, 70);
-    characters.push(person);
+  const count = city.id === homeCity.id ? 4 : 1;
+  for (let i = 0; i < count && friendsMade < 9; i++) {
+    const p = personAt(city, false);
+    p.friend = true;
+    p.age = clamp(player.age + Math.floor(gauss() * 7), 20, 68);
+    characters.push(p);
     friendsMade++;
   }
 }
 
-for (let i = characters.length; i < CHAR_COUNT; i++) {
-  let r = rnd() * totalWeight;
-  let countryId = 0;
-  for (let c = 0; c < countryWeight.length; c++) {
-    r -= countryWeight[c];
-    if (r <= 0) {
-      countryId = c;
-      break;
-    }
-  }
-  const pool = citiesByCountry[countryId];
-  const weights = pool.map((c) => c.pop);
-  const city = pickWeighted(pool.map((c, idx) => [idx, weights[idx]]));
-  const chosen = pool[city];
-  const person = makePerson(countryId, chosen, false);
-  if (rnd() < 0.16) {
-    // some country folk live outside the towns
-    const province = provinceById.get(chosen.provinceId);
-    if (province) {
-      const loop = province.loops[0];
-      const i2 = Math.floor(rnd() * (loop.length / 2)) * 2;
-      const px = loop[i2] + gauss() * 30;
-      const py = loop[i2 + 1] + gauss() * 30;
-      if (isLandAtWorld(px, py)) {
-        person.x = Math.round(px * 10) / 10;
-        person.y = Math.round(py * 10) / 10;
-      }
-    }
-  }
-  characters.push(person);
+while (characters.length < CHAR_COUNT) {
+  characters.push(personAt(randomCity(), false));
 }
 
 characters.forEach((c, i) => {
   c.id = i;
 });
 
-// ---------------------------------------------------------------- countries out
+// ---------------------------------------------------------------- output
 
-const countryOut = COUNTRIES.map((c, i) => {
-  const provinceIds = provinces.filter((p) => p.countryId === i).map((p) => p.id);
-  const cityIds = cities.filter((ci) => ci.countryId === i).map((ci) => ci.id);
-  const capitalCity = cities.find((ci) => ci.countryId === i && ci.capital);
-  const pop = provinceIds.reduce((sum, id) => sum + (provinceById.get(id)?.pop ?? 0), 0);
-  const shapes = countryShapes.get(i) ?? [];
-  return {
-    id: i,
-    name: c.name,
-    adjective: c.adjective,
-    color: c.color,
-    capitalCityId: capitalCity ? capitalCity.id : -1,
-    capitalProvinceId: countryCapitalProvince[i],
-    pop,
-    provinces: provinceIds,
-    cities: cityIds,
-    loops: cleanLoops(shapes, 4000)
-  };
-});
-
-const landLoops = cleanLoops(landShapes.get(0) ?? [], 2600);
+const landLoops = [];
+for (const country of countries) for (const loop of country.loops) landLoops.push(loop);
 
 const out = {
-  version: 1,
-  seed: SEED,
-  name: 'The Old World',
-  year: 1846,
-  month: 'May',
+  version: 2,
+  source: 'Natural Earth',
+  name: 'The World',
+  year: 2026,
+  month: 'January',
   width: W,
   height: H,
   playerId: player.id,
-  countries: countryOut,
+  countries: countries.map((c) => ({
+    id: c.id,
+    name: c.name,
+    adjective: c.name,
+    color: c.color,
+    capitalCityId: c.capitalCityId ?? -1,
+    capitalProvinceId: c.capitalProvinceId ?? -1,
+    pop: Math.round(c.pop),
+    provinces: c.provinces,
+    cities: c.cities,
+    loops: c.loops,
+    labelX: c.labelX,
+    labelY: c.labelY
+  })),
   provinces: provinces.map((p) => ({
     id: p.id,
     name: p.name,
@@ -1009,7 +678,7 @@ const out = {
     pop: p.pop,
     x: p.x,
     y: p.y,
-    bbox: p.bbox.map((v) => Math.round(v * 10) / 10),
+    bbox: p.bbox.map(round1),
     cities: p.cities,
     loops: p.loops
   })),
@@ -1024,6 +693,9 @@ const out = {
     capital: c.capital
   })),
   characters,
+  lakes: lakes.map((l) => ({ name: l.name, x: l.x, y: l.y, loops: l.loops })),
+  regions,
+  seas,
   landLoops
 };
 
@@ -1031,10 +703,12 @@ fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, JSON.stringify(out));
 
 const size = fs.statSync(OUT).size;
+const points = provinces.reduce((n, p) => n + p.loops.reduce((m, l) => m + l.length / 2, 0), 0);
 console.log('world written');
-console.log('  provinces: ' + provinces.length);
+console.log('  countries: ' + countries.length);
+console.log('  provinces: ' + provinces.length + ' (' + points + ' points)');
 console.log('  cities:    ' + cities.length);
-console.log('  characters:' + characters.length);
-console.log('  countries: ' + countryOut.length);
-console.log('  size:      ' + (size / 1024).toFixed(0) + ' KB');
-console.log('  player:    ' + player.name + ' in ' + (cities[playerHome.id]?.name ?? '?') + ' (' + out.countries[playersCountry].name + ')');
+console.log('  people:    ' + characters.length);
+console.log('  lakes:     ' + lakes.length + '  seas: ' + seas.length + '  regions: ' + regions.length);
+console.log('  size:      ' + (size / 1024 / 1024).toFixed(2) + ' MB');
+console.log('  player:    ' + player.name + ' in ' + homeCity.name + ', ' + countries[homeCity.countryId].name);

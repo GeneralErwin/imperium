@@ -6,8 +6,9 @@ export interface Camera {
   zoom: number;
 }
 
-export const MIN_ZOOM = 0.85;
-export const MAX_ZOOM = 14;
+// The world map is 360 degrees wide, so a useful close view sits near 200x.
+export const MIN_ZOOM = 0.8;
+export const MAX_ZOOM = 50;
 
 export function fitScale(viewW: number, viewH: number, worldW: number, worldH: number): number {
   return Math.min(viewW / worldW, viewH / worldH);

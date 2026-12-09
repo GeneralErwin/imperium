@@ -1,4 +1,4 @@
-export type Terrain = 'plains' | 'hills' | 'mountains' | 'forest' | 'marsh' | 'desert' | 'tundra';
+export type Terrain = 'plains' | 'hills' | 'mountains' | 'forest' | 'marsh' | 'desert' | 'tundra' | 'rainforest';
 
 export interface Country {
   id: number;
@@ -11,6 +11,8 @@ export interface Country {
   provinces: number[];
   cities: number[];
   loops: number[][];
+  labelX: number;
+  labelY: number;
 }
 
 export interface Province {
@@ -53,9 +55,29 @@ export interface Character {
   player: boolean;
 }
 
+export interface SeaLabel {
+  name: string;
+  x: number;
+  y: number;
+  rank: number;
+}
+
+export interface Lake {
+  name: string;
+  x: number;
+  y: number;
+  loops: number[][];
+}
+
+export interface Region {
+  kind: string;
+  loops: number[][];
+}
+
 export interface World {
   version: number;
-  seed: number;
+  source?: string;
+  seed?: number;
   name: string;
   year: number;
   month: string;
@@ -66,5 +88,8 @@ export interface World {
   provinces: Province[];
   cities: City[];
   characters: Character[];
+  lakes: Lake[];
+  regions: Region[];
+  seas: SeaLabel[];
   landLoops: number[][];
 }

@@ -1,10 +1,9 @@
-import type { Character, Province, Terrain, World } from '../world/types';
-import { countryAnchor, countryById } from '../world/data';
+import type { Character, Country, Province, World } from '../world/types';
 import { scaleOf, worldToScreen, type Camera } from './camera';
 
 export type Layer = 'all' | 'friends' | 'one' | 'none';
 export interface Selection {
-  kind: 'province' | 'city' | 'character';
+  kind: 'province' | 'city' | 'character' | 'country';
   id: number;
 }
 
@@ -22,32 +21,38 @@ export interface FrameStats {
   ms: number;
 }
 
-const TERRAIN_MIX: Record<Terrain, [string, number]> = {
-  plains: ['#c2b072', 0.1],
-  hills: ['#a89064', 0.16],
-  mountains: ['#9aa4ab', 0.24],
-  forest: ['#2f5a45', 0.24],
-  marsh: ['#41675f', 0.16],
-  desert: ['#cfab68', 0.32],
-  tundra: ['#b9c8cd', 0.26]
-};
+// An old atlas: cream sea, dusty country tints, sepia ink.
+const SEA_TOP = '#c9c2ac';
+const SEA_BOTTOM = '#b5ad96';
+const SEA_SHADOW = 'rgba(74,58,32,0.22)';
+const COAST_INK = 'rgba(58,47,32,0.85)';
+const HALO = 'rgba(243,236,219,0.65)';
 
 function hexToRgb(hex: string): [number, number, number] {
   const v = parseInt(hex.slice(1), 16);
   return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
 }
 
-function mixRgb(
-  a: [number, number, number],
-  b: [number, number, number],
-  t: number
-): [number, number, number] {
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+function shade(hex: string, mul: number): string {
+  const [r, g, b] = hexToRgb(hex);
+  const f = (v: number) => Math.max(0, Math.min(255, Math.round(v * mul)));
+  return `rgb(${f(r)},${f(g)},${f(b)})`;
 }
 
-function rgbString(v: [number, number, number], mul = 1): string {
-  return `rgb(${Math.round(v[0] * mul)},${Math.round(v[1] * mul)},${Math.round(v[2] * mul)})`;
-}
+// Tints for the named physical regions, kept faint so the political colours
+// stay readable.
+const REGION_TINT: Record<string, string> = {
+  'Range/mtn': 'rgba(86,66,42,0.14)',
+  Desert: 'rgba(201,167,102,0.18)',
+  Plateau: 'rgba(150,126,88,0.1)',
+  Tundra: 'rgba(214,218,208,0.22)',
+  Plain: 'rgba(188,178,120,0.05)',
+  Basin: 'rgba(120,108,78,0.07)',
+  Wetlands: 'rgba(70,110,88,0.13)',
+  Foothills: 'rgba(110,90,60,0.08)',
+  Valley: 'rgba(92,102,72,0.06)',
+  Lowland: 'rgba(120,140,90,0.05)'
+};
 
 function pathFromLoops(loops: number[][]): Path2D {
   const path = new Path2D();
@@ -60,6 +65,15 @@ function pathFromLoops(loops: number[][]): Path2D {
   return path;
 }
 
+/** Small seeded random, used once for the paper grain. */
+function seededRandom(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
 export class MapRenderer {
   readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
@@ -70,10 +84,17 @@ export class MapRenderer {
 
   private provincePaths = new Map<number, Path2D>();
   private provinceFills = new Map<number, string>();
-  private provinceBorders = new Path2D();
-  private countryPath = new Path2D();
+  private countryPaths = new Map<number, Path2D>();
+  private countryBoxes = new Map<number, number[]>();
+  private provinceBorderPath = new Path2D();
+  private countryBorderPath = new Path2D();
+  private lakePath = new Path2D();
   private landPath = new Path2D();
-  private oceanGradient: CanvasGradient | null = null;
+  private regionShapes: Array<{ path: Path2D; tint: string; bbox: number[] }> = [];
+
+  private seaGradient: CanvasGradient | null = null;
+  private vignette: CanvasGradient | null = null;
+  private grain: CanvasPattern | null = null;
 
   constructor(canvas: HTMLCanvasElement, world: World) {
     const ctx = canvas.getContext('2d', { alpha: false });
@@ -82,26 +103,96 @@ export class MapRenderer {
     this.ctx = ctx;
     this.world = world;
     this.buildGeometry();
+    this.grain = this.makeGrain();
     this.resize();
   }
 
   private buildGeometry(): void {
+    const rand = seededRandom(9);
+
     for (const country of this.world.countries) {
-      this.countryPath.addPath(pathFromLoops(country.loops));
+      const path = pathFromLoops(country.loops);
+      this.countryPaths.set(country.id, path);
+      this.countryBorderPath.addPath(path);
+      const box = [Infinity, Infinity, -Infinity, -Infinity];
+      for (const loop of country.loops) {
+        const p = new Path2D();
+        p.moveTo(loop[0], loop[1]);
+        for (let i = 2; i < loop.length; i += 2) p.lineTo(loop[i], loop[i + 1]);
+        p.closePath();
+        this.landPath.addPath(p);
+        for (let i = 0; i < loop.length; i += 2) {
+          box[0] = Math.min(box[0], loop[i]);
+          box[1] = Math.min(box[1], loop[i + 1]);
+          box[2] = Math.max(box[2], loop[i]);
+          box[3] = Math.max(box[3], loop[i + 1]);
+        }
+      }
+      this.countryBoxes.set(country.id, box);
     }
-    this.landPath = pathFromLoops(this.world.landLoops);
 
-    for (const p of this.world.provinces) {
-      const path = pathFromLoops(p.loops);
-      this.provincePaths.set(p.id, path);
-      this.provinceBorders.addPath(path);
-
-      const country = countryById.get(p.countryId);
-      const base = mixRgb(hexToRgb(country?.color ?? '#6b7b88'), hexToRgb('#101a22'), 0.55);
-      const [tint, amount] = TERRAIN_MIX[p.terrain] ?? TERRAIN_MIX.plains;
-      const jitter = 0.94 + ((p.id * 37) % 11) / 100;
-      this.provinceFills.set(p.id, rgbString(mixRgb(base, hexToRgb(tint), amount), jitter));
+    for (const province of this.world.provinces) {
+      const path = pathFromLoops(province.loops);
+      this.provincePaths.set(province.id, path);
+      this.provinceBorderPath.addPath(path);
+      const country = this.world.countries[province.countryId];
+      // provinces of one country share its colour, with a small tonal step so
+      // internal borders read on the political map
+      const step = 0.965 + rand() * 0.075;
+      this.provinceFills.set(province.id, shade(country?.color ?? '#b9b09a', step));
     }
+
+    for (const lake of this.world.lakes) {
+      this.lakePath.addPath(pathFromLoops(lake.loops));
+    }
+
+    // all regions of one kind go into one path, so relief costs a handful of
+    // fills instead of one per named region
+    const byKind = new Map<string, { loops: number[][]; bbox: number[] }>();
+    for (const region of this.world.regions) {
+      if (!REGION_TINT[region.kind]) continue;
+      let entry = byKind.get(region.kind);
+      if (!entry) {
+        entry = { loops: [], bbox: [Infinity, Infinity, -Infinity, -Infinity] };
+        byKind.set(region.kind, entry);
+      }
+      for (const loop of region.loops) {
+        entry.loops.push(loop);
+        for (let i = 0; i < loop.length; i += 2) {
+          entry.bbox[0] = Math.min(entry.bbox[0], loop[i]);
+          entry.bbox[1] = Math.min(entry.bbox[1], loop[i + 1]);
+          entry.bbox[2] = Math.max(entry.bbox[2], loop[i]);
+          entry.bbox[3] = Math.max(entry.bbox[3], loop[i + 1]);
+        }
+      }
+    }
+    for (const [kind, entry] of byKind) {
+      this.regionShapes.push({
+        path: pathFromLoops(entry.loops),
+        tint: REGION_TINT[kind],
+        bbox: entry.bbox
+      });
+    }
+  }
+
+  private makeGrain(): CanvasPattern | null {
+    const size = 96;
+    const tile = document.createElement('canvas');
+    tile.width = size;
+    tile.height = size;
+    const g = tile.getContext('2d');
+    if (!g) return null;
+    const img = g.createImageData(size, size);
+    const rand = seededRandom(1234);
+    for (let i = 0; i < size * size; i++) {
+      const v = 168 + rand() * 70;
+      img.data[i * 4] = v;
+      img.data[i * 4 + 1] = v * 0.99;
+      img.data[i * 4 + 2] = v * 0.94;
+      img.data[i * 4 + 3] = 16 + rand() * 10;
+    }
+    g.putImageData(img, 0, 0);
+    return this.ctx.createPattern(tile, 'repeat');
   }
 
   resize(): void {
@@ -115,7 +206,8 @@ export class MapRenderer {
       this.canvas.width = w;
       this.canvas.height = h;
     }
-    this.oceanGradient = null;
+    this.seaGradient = null;
+    this.vignette = null;
   }
 
   get width(): number {
@@ -126,25 +218,23 @@ export class MapRenderer {
     return this.viewH;
   }
 
-  private ocean(): CanvasGradient {
-    if (this.oceanGradient) return this.oceanGradient;
-    const g = this.ctx.createLinearGradient(0, 0, this.viewW * 0.8, this.viewH);
-    g.addColorStop(0, '#0b1720');
-    g.addColorStop(0.5, '#08131b');
-    g.addColorStop(1, '#050c12');
-    this.oceanGradient = g;
+  private sea(): CanvasGradient {
+    if (this.seaGradient) return this.seaGradient;
+    const g = this.ctx.createLinearGradient(0, 0, 0, this.viewH);
+    g.addColorStop(0, SEA_TOP);
+    g.addColorStop(1, SEA_BOTTOM);
+    this.seaGradient = g;
     return g;
   }
 
   private applyWorldTransform(s: number, cam: Camera): void {
-    const { dpr, viewW, viewH } = this;
     this.ctx.setTransform(
-      dpr * s,
+      this.dpr * s,
       0,
       0,
-      dpr * s,
-      dpr * (viewW / 2 - cam.x * s),
-      dpr * (viewH / 2 - cam.y * s)
+      this.dpr * s,
+      this.dpr * (this.viewW / 2 - cam.x * s),
+      this.dpr * (this.viewH / 2 - cam.y * s)
     );
   }
 
@@ -159,95 +249,164 @@ export class MapRenderer {
     const s = scaleOf(cam, this.viewW, this.viewH, world.width, world.height);
 
     this.applyScreenTransform();
-    ctx.fillStyle = this.ocean();
+    ctx.fillStyle = this.sea();
     ctx.fillRect(0, 0, this.viewW, this.viewH);
+    if (this.grain) {
+      ctx.globalAlpha = 0.55;
+      ctx.fillStyle = this.grain;
+      ctx.fillRect(0, 0, this.viewW, this.viewH);
+      ctx.globalAlpha = 1;
+    }
 
     this.drawGraticule(cam, s);
 
-    const pad = 80 / s;
-    const left = cam.x - this.viewW / (2 * s) - pad;
-    const right = cam.x + this.viewW / (2 * s) + pad;
-    const top = cam.y - this.viewH / (2 * s) - pad;
-    const bottom = cam.y + this.viewH / (2 * s) + pad;
+    const left = cam.x - this.viewW / (2 * s);
+    const right = cam.x + this.viewW / (2 * s);
+    const top = cam.y - this.viewH / (2 * s);
+    const bottom = cam.y + this.viewH / (2 * s);
+    const pad = 60 / s;
 
-    const visible: Province[] = [];
+    const visibleProvinces: Province[] = [];
+    const visibleCountries: Country[] = world.countries.filter((c) => {
+      if (!c.loops.length) return false;
+      const b = this.countryBoxes.get(c.id);
+      if (!b) return true;
+      return !(b[2] < left - pad || b[0] > right + pad || b[3] < top - pad || b[1] > bottom + pad);
+    });
     for (const p of world.provinces) {
       const b = p.bbox;
-      if (b[2] < left || b[0] > right || b[3] < top || b[1] > bottom) continue;
-      visible.push(p);
+      if (b[2] < left - pad || b[0] > right + pad || b[3] < top - pad || b[1] > bottom + pad) continue;
+      visibleProvinces.push(p);
     }
 
-    // land silhouette and its shadow, then the provinces on top
     this.applyWorldTransform(s, cam);
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.5)';
-    ctx.shadowBlur = 22;
-    ctx.shadowOffsetY = 8;
-    ctx.fillStyle = '#0b151c';
-    ctx.fill(this.landPath, 'evenodd');
-    ctx.restore();
 
-    for (const p of visible) {
-      const path = this.provincePaths.get(p.id);
+    // soft shadow under the land, but a blur over the whole world is far too
+    // slow on weak hardware, so it only runs when the view is closer
+    if (s > 0.8 && s < 5) {
+      ctx.save();
+      ctx.shadowColor = SEA_SHADOW;
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 4;
+      ctx.fillStyle = '#bdb49c';
+      ctx.fill(this.landPath, 'evenodd');
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#bdb49c';
+      ctx.fill(this.landPath, 'evenodd');
+    }
+
+    // countries carry the political colour, provinces add the tonal step
+    for (const c of visibleCountries) {
+      const path = this.countryPaths.get(c.id);
       if (!path) continue;
-      ctx.fillStyle = this.provinceFills.get(p.id) ?? '#28343c';
+      ctx.fillStyle = c.color;
       ctx.fill(path, 'evenodd');
     }
 
-    // province borders
-    ctx.lineWidth = Math.max(0.6 / s, 0.35);
-    ctx.strokeStyle = 'rgba(7,13,18,0.45)';
-    ctx.lineJoin = 'round';
-    ctx.stroke(this.provinceBorders);
+    // at world scale the country colour is enough, the tonal step between
+    // provinces only pays off once the view is closer
+    if (s > 0.6) {
+      for (const p of visibleProvinces) {
+        const b = p.bbox;
+        if ((b[2] - b[0]) * s < 3 || (b[3] - b[1]) * s < 3) continue;
+        const path = this.provincePaths.get(p.id);
+        if (!path) continue;
+        ctx.fillStyle = this.provinceFills.get(p.id) ?? '#c0b6a0';
+        ctx.fill(path, 'evenodd');
+      }
+    }
 
-    // country borders sit on top and are heavier
-    ctx.lineWidth = Math.max(2 / s, 1.1);
-    ctx.strokeStyle = 'rgba(6,11,15,0.9)';
-    ctx.stroke(this.countryPath);
-    ctx.lineWidth = Math.max(0.8 / s, 0.5);
-    ctx.strokeStyle = 'rgba(158,182,196,0.22)';
-    ctx.stroke(this.countryPath);
+    // relief inside the land only
+    if (this.regionShapes.length && s > 0.25) {
+      ctx.save();
+      ctx.clip(this.landPath, 'evenodd');
+      for (const region of this.regionShapes) {
+        const b = region.bbox;
+        if (b[2] < left || b[0] > right || b[3] < top || b[1] > bottom) continue;
+        ctx.fillStyle = region.tint;
+        ctx.fill(region.path, 'evenodd');
+      }
+      ctx.restore();
+    }
 
-    // shallow water near the coast, two soft bands
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(110,170,200,0.05)';
-    ctx.lineWidth = Math.max(26 / s, 6);
-    ctx.stroke(this.landPath);
-    ctx.strokeStyle = 'rgba(110,170,200,0.06)';
-    ctx.lineWidth = Math.max(12 / s, 3);
-    ctx.stroke(this.landPath);
+    if (this.world.lakes.length) {
+      ctx.fillStyle = 'rgba(198,192,172,0.95)';
+      ctx.fill(this.lakePath, 'evenodd');
+      ctx.lineWidth = 0.7 / s;
+      ctx.strokeStyle = 'rgba(70,62,44,0.45)';
+      ctx.stroke(this.lakePath);
+    }
 
-    // coast
-    ctx.save();
-    ctx.shadowColor = 'rgba(96,150,180,0.45)';
-    ctx.shadowBlur = 10;
-    ctx.lineWidth = Math.max(1.6 / s, 0.9);
-    ctx.strokeStyle = 'rgba(125,150,165,0.75)';
-    ctx.stroke(this.landPath);
-    ctx.restore();
-
-    // selection and hover tint
+    // highlight sits under the borders so lines stay crisp
     const highlight = (sel: Selection | null, alpha: number) => {
-      if (!sel || sel.kind !== 'province') return;
-      const path = this.provincePaths.get(sel.id);
-      if (!path) return;
-      ctx.fillStyle = `rgba(255,255,255,${alpha})`;
-      ctx.fill(path, 'evenodd');
-      ctx.lineWidth = Math.max(1.4 / s, 0.7);
-      ctx.strokeStyle = 'rgba(255,240,214,0.85)';
-      ctx.stroke(path);
+      if (!sel) return;
+      if (sel.kind === 'province') {
+        const path = this.provincePaths.get(sel.id);
+        if (!path) return;
+        ctx.fillStyle = `rgba(255,250,232,${alpha})`;
+        ctx.fill(path, 'evenodd');
+        ctx.lineWidth = 1.6 / s;
+        ctx.strokeStyle = 'rgba(120,90,40,0.9)';
+        ctx.stroke(path);
+      } else if (sel.kind === 'country') {
+        const path = this.countryPaths.get(sel.id);
+        if (!path) return;
+        ctx.fillStyle = `rgba(255,250,232,${alpha * 0.7})`;
+        ctx.fill(path, 'evenodd');
+        ctx.lineWidth = 2.2 / s;
+        ctx.strokeStyle = 'rgba(120,90,40,0.8)';
+        ctx.stroke(path);
+      }
     };
-    highlight(view.selected, 0.1);
-    highlight(view.hover, 0.05);
+    highlight(view.selected, 0.22);
+    highlight(view.hover, 0.12);
+
+    ctx.lineJoin = 'round';
+
+    // province borders fade out when the whole world is on screen
+    if (s > 0.35) {
+      ctx.lineWidth = 0.7 / s;
+      ctx.strokeStyle = 'rgba(70,58,38,0.28)';
+      ctx.stroke(this.provinceBorderPath);
+    }
+
+    ctx.lineWidth = 1.5 / s;
+    ctx.strokeStyle = 'rgba(52,42,28,0.7)';
+    ctx.stroke(this.countryBorderPath);
+
+    // one narrow shallow band, skipped at world scale where it is both slow
+    // and too wide for narrow seas
+    if (s > 0.55 && s < 8) {
+      ctx.strokeStyle = 'rgba(106,126,112,0.1)';
+      ctx.lineWidth = 4 / s;
+      ctx.stroke(this.landPath);
+    }
+
+    ctx.lineWidth = 1.1 / s;
+    ctx.strokeStyle = COAST_INK;
+    ctx.stroke(this.landPath);
 
     this.applyScreenTransform();
-    this.drawCityLabels(cam, s);
+
+    const placed: Array<[number, number, number, number]> = [];
+    const free = (x: number, y: number, w: number, h: number) => {
+      for (const r of placed) {
+        if (x < r[0] + r[2] && x + w > r[0] && y < r[1] + r[3] && y + h > r[1]) return false;
+      }
+      placed.push([x, y, w, h]);
+      return true;
+    };
+
+    this.drawCityMarks(cam, s, free);
     const drawn = this.drawCharacters(view, s, cam) + this.drawPersonalMarkers(view, s, cam, now);
-    this.drawProvinceLabels(cam, s);
-    this.drawCountryLabels(cam, s);
+    this.drawProvinceLabels(cam, s, free);
+    this.drawCountryLabels(cam, s, free);
+    this.drawSeaLabels(cam, s, free);
+    this.drawVignette();
 
     return {
-      provinces: visible.length,
+      provinces: visibleProvinces.length,
       characters: drawn,
       ms: performance.now() - started
     };
@@ -255,123 +414,176 @@ export class MapRenderer {
 
   private drawGraticule(cam: Camera, s: number): void {
     const { ctx } = this;
-    const step = 200;
-    const left = cam.x - this.viewW / (2 * s);
-    const right = cam.x + this.viewW / (2 * s);
-    const top = cam.y - this.viewH / (2 * s);
-    const bottom = cam.y + this.viewH / (2 * s);
     this.applyScreenTransform();
-    ctx.strokeStyle = 'rgba(150,190,215,0.05)';
+    ctx.strokeStyle = 'rgba(88,76,52,0.09)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    for (let x = Math.floor(left / step) * step; x < right; x += step) {
-      const [sx] = worldToScreen(cam, s, this.viewW, this.viewH, x, 0);
-      ctx.moveTo(sx, 0);
-      ctx.lineTo(sx, this.viewH);
+    const step = 30; // degrees
+    const x0 = cam.x - this.viewW / (2 * s);
+    const x1 = cam.x + this.viewW / (2 * s);
+    const y0 = cam.y - this.viewH / (2 * s);
+    const y1 = cam.y + this.viewH / (2 * s);
+    const world = this.world;
+    for (let lon = -180; lon <= 180; lon += step) {
+      const sx = ((lon + 180) / 360) * world.width;
+      const [px] = worldToScreen(cam, s, this.viewW, this.viewH, sx, 0);
+      if (px < x0 || px > x1) continue;
+      ctx.moveTo(px, 0);
+      ctx.lineTo(px, this.viewH);
     }
-    for (let y = Math.floor(top / step) * step; y < bottom; y += step) {
-      const [, sy] = worldToScreen(cam, s, this.viewW, this.viewH, 0, y);
-      ctx.moveTo(0, Math.max(0, Math.min(this.viewH, sy)));
-      ctx.lineTo(this.viewW, Math.max(0, Math.min(this.viewH, sy)));
+    for (let lat = -90; lat <= 90; lat += step) {
+      const sy = ((90 - lat) / 180) * world.height;
+      const [, py] = worldToScreen(cam, s, this.viewW, this.viewH, 0, sy);
+      if (py < y0 - 40 || py > y1 + 40) continue;
+      ctx.moveTo(0, py);
+      ctx.lineTo(this.viewW, py);
     }
     ctx.stroke();
   }
 
-  private drawProvinceLabels(cam: Camera, s: number): void {
-    if (s < 0.34) return;
-    const { ctx, world } = this;
-    const taken: Array<[number, number, number, number]> = [];
-    const overlaps = (x: number, y: number, w: number, h: number) => {
-      for (const r of taken) {
-        if (x < r[0] + r[2] && x + w > r[0] && y < r[1] + r[3] && y + h > r[1]) return true;
-      }
-      return false;
-    };
+  private drawVignette(): void {
+    const { ctx } = this;
+    if (!this.vignette) {
+      const g = ctx.createRadialGradient(
+        this.viewW / 2,
+        this.viewH / 2,
+        Math.min(this.viewW, this.viewH) * 0.45,
+        this.viewW / 2,
+        this.viewH / 2,
+        Math.max(this.viewW, this.viewH) * 0.78
+      );
+      g.addColorStop(0, 'rgba(70,55,30,0)');
+      g.addColorStop(1, 'rgba(60,45,22,0.3)');
+      this.vignette = g;
+    }
+    this.applyScreenTransform();
+    ctx.fillStyle = this.vignette;
+    ctx.fillRect(0, 0, this.viewW, this.viewH);
+  }
 
-    ctx.font = '500 10px "Segoe UI", system-ui, sans-serif';
+  private drawSeaLabels(cam: Camera, s: number, free: (x: number, y: number, w: number, h: number) => boolean): void {
+    const { ctx, world } = this;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    for (const sea of world.seas) {
+      const [sx, sy] = worldToScreen(cam, s, this.viewW, this.viewH, sea.x, sea.y);
+      if (sx < -80 || sy < -20 || sx > this.viewW + 80 || sy > this.viewH + 20) continue;
+      if (s > 3 && sea.rank > 6) continue;
+      if (s < 0.55 && sea.rank > 1) continue;
+      if (s < 1.6 && sea.rank > 4) continue;
+      const size = Math.min(13, 7.5 + (7 - Math.min(6, sea.rank)) * 0.9);
+      ctx.font = `italic ${size}px Georgia, "Palatino Linotype", serif`;
+      const text = sea.name.toUpperCase();
+      const w = ctx.measureText(text).width;
+      if (!free(sx - w / 2, sy - size, w, size * 2)) continue;
+      ctx.fillStyle = 'rgba(72,86,76,0.34)';
+      ctx.fillText(text, sx, sy);
+    }
+  }
+
+  private drawCountryLabels(cam: Camera, s: number, free: (x: number, y: number, w: number, h: number) => boolean): void {
+    const { ctx, world } = this;
+    if (s > 3.5) return;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    for (const country of world.countries) {
+      if (!country.labelX) continue;
+      if (s < 1.2 && country.pop < 4_000_000) continue;
+      const [sx, sy] = worldToScreen(cam, s, this.viewW, this.viewH, country.labelX, country.labelY);
+      if (sx < -100 || sy < -30 || sx > this.viewW + 100 || sy > this.viewH + 30) continue;
+
+      const size = Math.max(10, Math.min(17, 6 + Math.log10(Math.max(1e5, country.pop)) * 1.1));
+      ctx.font = `600 ${size}px Georgia, "Palatino Linotype", serif`;
+      const spacing = Math.round(size * 0.16);
+      const labelStyle = ctx as CanvasRenderingContext2D & { letterSpacing: string };
+      labelStyle.letterSpacing = spacing + 'px';
+      const text = country.name.toUpperCase();
+      const w = ctx.measureText(text).width;
+      if (!free(sx - w / 2, sy - size, w, size * 2)) {
+        labelStyle.letterSpacing = '0px';
+        continue;
+      }
+
+      ctx.strokeStyle = HALO;
+      ctx.lineWidth = 3;
+      ctx.lineJoin = 'round';
+      ctx.strokeText(text, sx, sy);
+      ctx.fillStyle = 'rgba(52,42,28,0.82)';
+      ctx.fillText(text, sx, sy);
+      labelStyle.letterSpacing = '0px';
+    }
+  }
+
+  private drawProvinceLabels(cam: Camera, s: number, free: (x: number, y: number, w: number, h: number) => boolean): void {
+    if (s < 6.5) return;
+    const { ctx, world } = this;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '500 10px Georgia, "Palatino Linotype", serif';
 
     for (const p of world.provinces) {
       const [sx, sy] = worldToScreen(cam, s, this.viewW, this.viewH, p.x, p.y);
-      if (sx < -60 || sy < -20 || sx > this.viewW + 60 || sy > this.viewH + 20) continue;
-      const width = ctx.measureText(p.name).width;
-      if (s < 0.6 && p.pop < 200000) continue;
-      if (overlaps(sx - width / 2, sy - 7, width, 14)) continue;
-      taken.push([sx - width / 2, sy - 7, width, 14]);
+      if (sx < -60 || sy < -16 || sx > this.viewW + 60 || sy > this.viewH + 16) continue;
+      if ((p.bbox[2] - p.bbox[0]) * s < 60) continue;
+      // skip when a town in the province already carries the same name
+      if (p.cities.some((id) => world.cities[id]?.name.toLowerCase() === p.name.toLowerCase())) continue;
+      const label = p.name;
+      const w = ctx.measureText(label).width;
+      if (!free(sx - w / 2, sy - 7, w, 13)) continue;
 
-      ctx.fillStyle = 'rgba(9,16,21,0.55)';
-      ctx.fillText(p.name, sx + 0.8, sy + 0.8);
-      ctx.fillStyle = 'rgba(232,238,242,0.82)';
-      ctx.fillText(p.name, sx, sy);
+      ctx.strokeStyle = HALO;
+      ctx.lineWidth = 2.4;
+      ctx.strokeText(label, sx, sy);
+      ctx.fillStyle = 'rgba(58,47,32,0.72)';
+      ctx.fillText(label, sx, sy);
     }
   }
 
-  private drawCountryLabels(cam: Camera, s: number): void {
+  private drawCityMarks(
+    cam: Camera,
+    s: number,
+    free: (x: number, y: number, w: number, h: number) => boolean
+  ): void {
     const { ctx, world } = this;
-    if (s > 0.95) return;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const size = Math.max(13, Math.min(26, 22 * s + 9));
-    ctx.font = `600 ${size}px Georgia, "Iowan Old Style", "Times New Roman", serif`;
-    (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${Math.round(size * 0.24)}px`;
-
-    for (const c of world.countries) {
-      const anchor = countryAnchor.get(c.id);
-      if (!anchor) continue;
-      const [sx, sy] = worldToScreen(cam, s, this.viewW, this.viewH, anchor.x, anchor.y);
-      if (sx < -100 || sy < -40 || sx > this.viewW + 100 || sy > this.viewH + 40) continue;
-      const label = c.name.toUpperCase();
-      const half = ctx.measureText(label).width / 2;
-      const x = Math.max(half + 10, Math.min(this.viewW - half - 10, sx));
-      ctx.fillStyle = 'rgba(6,11,15,0.6)';
-      ctx.fillText(label, x + 1.4, sy + 1.4);
-      ctx.fillStyle = 'rgba(244,240,230,0.9)';
-      ctx.fillText(label, x, sy);
-    }
-    (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '0px';
-  }
-
-  private drawCityLabels(cam: Camera, s: number): void {
-    const { ctx, world } = this;
-    const showNames = s > 0.95;
+    const showNames = s > 2.4;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
 
     for (const c of world.cities) {
       const [sx, sy] = worldToScreen(cam, s, this.viewW, this.viewH, c.x, c.y);
       if (sx < -20 || sy < -20 || sx > this.viewW + 20 || sy > this.viewH + 20) continue;
-      if (s < 0.4 && !c.capital && c.pop < 15000) continue;
+      if (s < 0.45 && !c.capital && c.pop < 2_000_000) continue;
 
-      const r = Math.max(1.4, Math.min(3.4, 1.1 + Math.sqrt(c.pop) / 150));
-      ctx.beginPath();
+      const r = Math.min(4.6, Math.max(1.6, 1 + Math.sqrt(c.pop) / 2200) * (1 + Math.min(0.6, s * 0.04)));
       if (c.capital) {
         ctx.save();
         ctx.translate(sx, sy);
         ctx.rotate(Math.PI / 4);
-        ctx.fillStyle = '#f4e3bd';
-        ctx.strokeStyle = 'rgba(8,13,18,0.9)';
-        ctx.lineWidth = 1.4;
-        ctx.fillRect(-r * 0.8, -r * 0.8, r * 1.6, r * 1.6);
-        ctx.strokeRect(-r * 0.8, -r * 0.8, r * 1.6, r * 1.6);
+        ctx.fillStyle = '#4a3c26';
+        ctx.fillRect(-r, -r, r * 2, r * 2);
+        ctx.strokeStyle = 'rgba(246,239,220,0.9)';
+        ctx.lineWidth = 1.1;
+        ctx.strokeRect(-r, -r, r * 2, r * 2);
         ctx.restore();
       } else {
-        // towns are squares, people are round, so the two layers read apart
-        ctx.fillStyle = 'rgba(240,228,198,0.8)';
-        ctx.strokeStyle = 'rgba(8,13,18,0.7)';
-        ctx.lineWidth = 1;
+        ctx.fillStyle = 'rgba(64,54,38,0.85)';
         ctx.fillRect(sx - r, sy - r, r * 2, r * 2);
-        ctx.strokeRect(sx - r, sy - r, r * 2, r * 2);
       }
 
-      if (showNames || (c.capital && s > 0.45)) {
+      if (showNames || (c.capital && s > 1.1)) {
+        const fs2 = Math.min(15, 10 + Math.max(0, s - 1) * 0.35);
         ctx.font = c.capital
-          ? '600 11px "Segoe UI", system-ui, sans-serif'
-          : '400 10px "Segoe UI", system-ui, sans-serif';
-        ctx.fillStyle = 'rgba(7,12,17,0.8)';
-        ctx.fillText(c.name, sx + r + 4.8, sy + 1);
-        ctx.fillStyle = c.capital ? 'rgba(250,246,235,0.96)' : 'rgba(226,232,236,0.82)';
-        ctx.fillText(c.name, sx + r + 4, sy);
+          ? `600 ${fs2 + 0.5}px Georgia, "Palatino Linotype", serif`
+          : `400 ${fs2}px Georgia, "Palatino Linotype", serif`;
+        const dx = r + 3.5;
+        const w = ctx.measureText(c.name).width;
+        if (!free(sx + dx - 1, sy - fs2, w + 3, fs2 * 2)) continue;
+        ctx.strokeStyle = HALO;
+        ctx.lineWidth = 2.2;
+        ctx.strokeText(c.name, sx + dx, sy);
+        ctx.fillStyle = c.capital ? 'rgba(48,38,24,0.92)' : 'rgba(64,54,40,0.8)';
+        ctx.fillText(c.name, sx + dx, sy);
       }
     }
   }
@@ -388,11 +600,12 @@ export class MapRenderer {
       visible.push(c);
     }
 
-    const cluster = s < 1.05;
-    const cell = 30;
-    const buckets = new Map<string, { x: number; y: number; n: number; friend: boolean; id: number }>();
+    let drawn = 0;
+    const cluster = s < 2.2;
+    const cell = 26;
 
     if (cluster) {
+      const buckets = new Map<string, { x: number; y: number; n: number; friend: boolean }>();
       for (const c of visible) {
         if (c.player) continue;
         const [sx, sy] = worldToScreen(cam, s, this.viewW, this.viewH, c.x, c.y);
@@ -403,41 +616,19 @@ export class MapRenderer {
           b.n++;
           b.friend = b.friend || c.friend;
         } else {
-          buckets.set(key, { x: sx, y: sy, n: 1, friend: c.friend, id: c.id });
+          buckets.set(key, { x: sx, y: sy, n: 1, friend: c.friend });
         }
       }
-    }
-
-    let drawn = 0;
-
-    if (cluster) {
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
       for (const b of buckets.values()) {
         drawn++;
-        if (b.n === 1) {
-          ctx.beginPath();
-          ctx.arc(b.x, b.y, b.friend ? 3.2 : 2.2, 0, Math.PI * 2);
-          ctx.fillStyle = b.friend ? '#f2c14e' : 'rgba(234,243,250,0.85)';
-          ctx.fill();
-          ctx.lineWidth = 1;
-          ctx.strokeStyle = 'rgba(8,13,18,0.65)';
-          ctx.stroke();
-          continue;
-        }
-        const radius = Math.min(9, 2.4 + Math.sqrt(b.n) * 1.35);
+        const r = Math.min(8, 2 + Math.sqrt(b.n) * 1.2);
         ctx.beginPath();
-        ctx.arc(b.x, b.y, radius, 0, Math.PI * 2);
-        ctx.fillStyle = b.friend ? 'rgba(242,193,78,0.4)' : 'rgba(232,241,248,0.2)';
+        ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = b.friend ? 'rgba(150,98,34,0.55)' : 'rgba(60,52,38,0.3)';
         ctx.fill();
+        ctx.strokeStyle = b.friend ? 'rgba(140,90,28,0.8)' : 'rgba(70,60,42,0.45)';
         ctx.lineWidth = 1;
-        ctx.strokeStyle = b.friend ? 'rgba(242,193,78,0.8)' : 'rgba(232,241,248,0.42)';
         ctx.stroke();
-        if (s > 0.8) {
-          ctx.font = '600 9.5px "Segoe UI", system-ui, sans-serif';
-          ctx.fillStyle = b.friend ? '#f7e4b8' : 'rgba(240,246,250,0.92)';
-          ctx.fillText(String(b.n), b.x, b.y + 0.5);
-        }
       }
     } else {
       for (const c of visible) {
@@ -446,23 +637,22 @@ export class MapRenderer {
         if (sx < -10 || sy < -10 || sx > this.viewW + 10 || sy > this.viewH + 10) continue;
         const focused = view.selected?.kind === 'character' && view.selected.id === c.id;
         ctx.beginPath();
-        ctx.arc(sx, sy, c.friend ? 3.6 : 2.8, 0, Math.PI * 2);
-        ctx.fillStyle = c.friend ? '#f2c14e' : 'rgba(236,245,251,0.92)';
+        ctx.arc(sx, sy, c.friend ? 3.2 : 2.4, 0, Math.PI * 2);
+        ctx.fillStyle = c.friend ? '#9a6420' : 'rgba(52,44,32,0.72)';
         ctx.fill();
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = 'rgba(8,13,18,0.7)';
+        ctx.strokeStyle = 'rgba(246,239,220,0.8)';
+        ctx.lineWidth = 0.9;
         ctx.stroke();
         if (focused) {
           ctx.beginPath();
-          ctx.arc(sx, sy, 8, 0, Math.PI * 2);
-          ctx.strokeStyle = '#f2c14e';
-          ctx.lineWidth = 1.6;
+          ctx.arc(sx, sy, 7.5, 0, Math.PI * 2);
+          ctx.strokeStyle = '#8a5a18';
+          ctx.lineWidth = 1.4;
           ctx.stroke();
         }
         drawn++;
       }
     }
-
     return drawn;
   }
 
@@ -472,36 +662,27 @@ export class MapRenderer {
     let drawn = 0;
     const player = world.characters[world.playerId];
 
+    const chipScale = Math.min(1.5, 1 + Math.max(0, s - 1) * 0.03);
+
     if (player) {
       const [sx, sy] = worldToScreen(cam, s, this.viewW, this.viewH, player.x, player.y);
-      const pulse = (Math.sin(now / 520) + 1) / 2;
+      const pulse = (Math.sin(now / 640) + 1) / 2;
+
       ctx.beginPath();
-      ctx.arc(sx, sy, 9 + pulse * 9, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(140,214,255,${0.42 - pulse * 0.3})`;
+      ctx.arc(sx, sy, 10 + pulse * 10, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(148,50,40,${0.35 - pulse * 0.22})`;
       ctx.lineWidth = 2;
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.arc(sx, sy, 5, 0, Math.PI * 2);
-      ctx.fillStyle = '#eaf6ff';
+      ctx.arc(sx, sy, 4.6, 0, Math.PI * 2);
+      ctx.fillStyle = '#9c372c';
       ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = 'rgba(12,26,38,0.95)';
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(248,240,222,0.95)';
       ctx.stroke();
 
-      const label = 'YOU  ' + player.name;
-      ctx.font = '600 10.5px "Segoe UI", system-ui, sans-serif';
-      const w = ctx.measureText(label).width;
-      ctx.fillStyle = 'rgba(9,17,23,0.82)';
-      roundRect(ctx, sx + 12, sy - 10, w + 12, 19, 3);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(140,214,255,0.55)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.fillStyle = '#eaf6ff';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(label, sx + 18, sy);
+      this.chip(sx + 12, sy - 10, 'YOU  ' + player.name, '#f6efdc', '#3b3125', 'rgba(150,60,45,0.8)', chipScale);
       drawn++;
     }
 
@@ -509,52 +690,44 @@ export class MapRenderer {
     if (focus && focus.id !== player?.id) {
       const [sx, sy] = worldToScreen(cam, s, this.viewW, this.viewH, focus.x, focus.y);
       ctx.beginPath();
-      ctx.arc(sx, sy, 9, 0, Math.PI * 2);
-      ctx.strokeStyle = '#f2c14e';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
-      ctx.fillStyle = '#f2c14e';
+      ctx.arc(sx, sy, 4.4, 0, Math.PI * 2);
+      ctx.fillStyle = '#8a6420';
       ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(248,240,222,0.95)';
+      ctx.stroke();
 
-      const label = focus.name;
-      ctx.font = '600 10.5px "Segoe UI", system-ui, sans-serif';
-      const w = ctx.measureText(label).width;
-      ctx.fillStyle = 'rgba(9,17,23,0.82)';
-      roundRect(ctx, sx + 13, sy - 10, w + 12, 19, 3);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(242,193,78,0.55)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.fillStyle = '#f7e4b8';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(label, sx + 19, sy);
+      this.chip(sx + 12, sy - 10, focus.name, '#f6efdc', '#3b3125', 'rgba(140,96,30,0.8)');
       drawn++;
     }
 
     return drawn;
   }
-}
 
-function roundRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number
-): void {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(x + w - r, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-  ctx.lineTo(x + w, y + h - r);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  ctx.lineTo(x + r, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-  ctx.lineTo(x, y + r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
-  ctx.closePath();
+  private chip(x: number, y: number, text: string, bg: string, fg: string, border: string, scale = 1): void {
+    const { ctx } = this;
+    ctx.font = `600 ${10.5 * scale}px Georgia, "Palatino Linotype", serif`;
+    const w = ctx.measureText(text).width;
+    const h = 19 * scale;
+    ctx.beginPath();
+    ctx.moveTo(x + 3, y);
+    ctx.lineTo(x + w + 9, y);
+    ctx.quadraticCurveTo(x + w + 12, y, x + w + 12, y + 3);
+    ctx.lineTo(x + w + 12, y + h - 3);
+    ctx.quadraticCurveTo(x + w + 12, y + h, x + w + 9, y + h);
+    ctx.lineTo(x + 3, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - 3);
+    ctx.lineTo(x, y + 3);
+    ctx.quadraticCurveTo(x, y, x + 3, y);
+    ctx.closePath();
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = fg;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x + 6, y + h / 2 + 0.5);
+  }
 }

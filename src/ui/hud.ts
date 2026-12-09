@@ -9,8 +9,16 @@ const TEMPERATURE: Record<string, string> = {
   forest: 'Thick forest',
   marsh: 'Marshland',
   desert: 'Dry desert',
-  tundra: 'Cold tundra'
+  tundra: 'Cold tundra',
+  rainforest: 'Rainforest'
 };
+
+export function formatPop(n: number): string {
+  if (n >= 1e9) return (n / 1e9).toFixed(2).replace(/\.?0+$/, '') + 'B';
+  if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e8 ? 0 : 1).replace(/\.0$/, '') + 'M';
+  if (n >= 1e3) return Math.round(n / 1e3) + 'k';
+  return String(Math.round(n));
+}
 
 function row(label: string, value: string): string {
   return `<div class="stat"><dt>${label}</dt><dd>${value}</dd></div>`;
@@ -96,7 +104,7 @@ export function fillLegend(list: HTMLElement): void {
       <li data-country="${c.id}">
         <span class="swatch" style="background:${c.color}"></span>
         <span class="legend-name">${c.name}</span>
-        <span class="legend-pop">${Math.round(c.pop / 10000) / 100}M</span>
+        <span class="legend-pop">${formatPop(c.pop)}</span>
       </li>`
     )
     .join('');

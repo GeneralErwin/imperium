@@ -9,7 +9,7 @@ const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) 
 const canvas = $<HTMLCanvasElement>('map');
 const renderer = new MapRenderer(canvas, world);
 
-const cam: Camera = { x: player.x, y: player.y, zoom: 2.9 };
+const cam: Camera = { x: player.x, y: player.y, zoom: 16 };
 
 const state: {
   layer: Layer;
@@ -63,7 +63,7 @@ function refreshInspect(): void {
   inspectBody.innerHTML = selectionCard(state.selected);
 }
 
-function focusOnCharacter(id: number, zoom = 4.4): void {
+function focusOnCharacter(id: number, zoom = 40): void {
   const person = world.characters[id];
   if (!person) return;
   centerOn(cam, person.x, person.y);
@@ -106,7 +106,7 @@ personSearch.addEventListener('input', () => {
 });
 
 $<HTMLElement>('find-me').addEventListener('click', () => {
-  focusOnCharacter(player.id, 4.6);
+  focusOnCharacter(player.id, 45);
   state.selected = { kind: 'character', id: player.id };
   refreshInspect();
 });

@@ -232,7 +232,8 @@ the build sets that base path.
 
 **Controls**
 
-- Drag to pan, wheel to zoom.
+- Drag to pan, wheel to zoom. Zoom runs from the whole world down to a single
+  province.
 - Click a province, a town or a person to open their card.
 - The People panel chooses what the map shows: everyone, only your friends, one
   person you pick by name, or nobody but you.
@@ -242,13 +243,34 @@ the build sets that base path.
 
 **World**
 
-The starting world is 108 provinces, 172 towns and 1,400 people across nine
-countries. Each province has a name, an owner, a terrain and a population. Each
-town sits inside a province. People live in towns and are placed on land, so the
-map can draw them without extra checks.
+The map is the real world, not a made up one. Countries, first level provinces,
+lakes, seas and towns come from [Natural Earth](https://www.naturalearthdata.com/),
+which is public domain. That gives 180 countries, about 3,100 provinces and 1,000
+towns with their real names. Terrain colour comes from the named physical regions
+in the same set: mountain ranges, deserts, plateaus and tundra.
 
-The generator also marks a player character and a small circle of friends, which
-is what the People filter works on until the relationship system is in place.
+The world starts in January 2026 with today's borders. People are generated around
+real towns, in numbers that follow the town sizes, so the map shows a plausible
+spread of population. One of them is your character. The starting town is set in
+one line of the generator, and it is Istanbul right now.
+
+The generator also marks a small circle of friends, which is what the People filter
+works on until the relationship system is in place.
+
+**The map**
+
+The map is drawn like a printed atlas rather than a dashboard: warm paper sea, muted
+political colours taken from a fixed thirteen tone palette, sepia ink for borders,
+and serif labels. Country colours are assigned so that neighbours differ. Province
+borders fade out at world scale and appear as you zoom in, which keeps the wide
+view readable.
+
+Sea names, town marks and province names appear at the zoom levels where they fit.
+Labels skip each other rather than overlap. The whole world is one canvas draw per
+frame, with off screen provinces culled.
+
+Raw Natural Earth files are not committed. They live in `scripts/.cache` and the
+generator reads them from there.
 
 **Desktop**
 
