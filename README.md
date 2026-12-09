@@ -226,6 +226,10 @@ npm run build    # typecheck plus static build in dist/
 npm run world    # regenerate the world data from the seed
 ```
 
+The browser build is live at https://generalerwin.github.io/imperium/ and updates
+on every push to main. Pages serves the project from `/imperium/`, which is why
+the build sets that base path.
+
 **Controls**
 
 - Drag to pan, wheel to zoom.
