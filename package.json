@@ -1,7 +1,7 @@
 {
   "name": "imperium",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "Imperium: Mr. Minister. A living world where you are one person in it.",
   "scripts": {
