@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Imperium: Mr. Minister</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="map"></canvas>
+
+      <header id="topbar">
+        <div class="brand">
+          <span class="brand-title">IMPERIUM</span>
+          <span class="brand-sub">Mr. Minister</span>
+        </div>
+        <div class="topbar-meta">
+          <span id="world-name">The Old World</span>
+          <span class="sep"></span>
+          <span id="world-date">May 1846</span>
+        </div>
+        <div class="topbar-right">
+          <span id="perf-readout" hidden></span>
+          <button id="toggle-perf" class="ghost" title="Frame timing overlay">Perf</button>
+        </div>
+      </header>
+
+      <aside id="people-panel" class="panel">
+        <div class="panel-head">
+          <h2>People</h2>
+          <span id="people-count" class="muted">0</span>
+        </div>
+        <div class="layer-list" role="radiogroup" aria-label="Who is shown on the map">
+          <label class="layer"><input type="radio" name="layer" value="all" checked /><span>Everyone</span></label>
+          <label class="layer"><input type="radio" name="layer" value="friends" /><span>My friends</span></label>
+          <label class="layer"><input type="radio" name="layer" value="one" /><span>One person</span></label>
+          <label class="layer"><input type="radio" name="layer" value="none" /><span>Nobody but me</span></label>
+        </div>
+        <div id="one-person-box" class="one-person" hidden>
+          <input id="person-search" type="text" placeholder="Search a name" autocomplete="off" />
+          <select id="person-select" size="8"></select>
+        </div>
+        <div class="panel-foot">
+          <button id="find-me" class="primary">Where am I</button>
+        </div>
+      </aside>
+
+      <section id="inspect" class="panel" hidden>
+        <div class="panel-head">
+          <h2 id="inspect-title">Province</h2>
+          <button id="inspect-close" class="icon" aria-label="Close">x</button>
+        </div>
+        <div id="inspect-body"></div>
+      </section>
+
+      <div id="legend" class="panel">
+        <div class="panel-head">
+          <h2>Countries</h2>
+          <button id="legend-toggle" class="icon" aria-label="Toggle legend">-</button>
+        </div>
+        <ul id="legend-list"></ul>
+      </div>
+
+      <div id="zoom-box">
+        <button id="zoom-in" class="icon" aria-label="Zoom in">+</button>
+        <button id="zoom-out" class="icon" aria-label="Zoom out">-</button>
+      </div>
+
+      <footer id="statusbar">
+        <span id="cursor-pos">-</span>
+        <span id="zoom-readout">1.0x</span>
+      </footer>
+
+      <div id="tooltip" hidden></div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

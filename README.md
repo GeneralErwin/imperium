@@ -199,16 +199,73 @@ Features described in this README represent the intended vision and are not nece
 
 ---
 
+## Development
+
+The map runs in the browser today and the same build is meant to sit inside a
+thin desktop shell later, so there is one codebase and one renderer.
+
+**Stack**
+
+- TypeScript and Vite. No game engine, no framework.
+- Canvas 2D for the map. The whole world is drawn in one pass each frame.
+- A seeded world generator that writes `src/world/world.json`. Same seed, same world.
+- Plain data files, so the simulation can grow without the renderer knowing about it.
+
+Why this and not an engine: the heavy parts of this game are numbers, not
+graphics. The map is a few hundred polygons and a few thousand markers. Canvas 2D
+handles that well on weak hardware and keeps the download small. A browser tab and
+a desktop window can both run it. If the game needs the GPU later, the renderer is
+one file and can be swapped for WebGL without touching the world data.
+
+**Run it**
+
+```
+npm install
+npm run dev      # http://127.0.0.1:5173
+npm run build    # typecheck plus static build in dist/
+npm run world    # regenerate the world data from the seed
+```
+
+**Controls**
+
+- Drag to pan, wheel to zoom.
+- Click a province, a town or a person to open their card.
+- The People panel chooses what the map shows: everyone, only your friends, one
+  person you pick by name, or nobody but you.
+- Where am I centres the map on your character.
+- The console has `imperium` for quick checks, for example
+  `imperium.focusOnCharacter(12)`.
+
+**World**
+
+The starting world is 108 provinces, 172 towns and 1,400 people across nine
+countries. Each province has a name, an owner, a terrain and a population. Each
+town sits inside a province. People live in towns and are placed on land, so the
+map can draw them without extra checks.
+
+The generator also marks a player character and a small circle of friends, which
+is what the People filter works on until the relationship system is in place.
+
+**Desktop**
+
+The app is a static bundle, so a shell only has to load `dist/index.html`. The
+plan is Tauri, because it uses the system webview on Windows and Linux and keeps
+the memory footprint low. Electron is the fallback if a Rust toolchain is not
+wanted.
+
+---
+
 ## Project Status
 
-**Current status:** Concept and early planning.
+**Current status:** Early development. The world map and the world data are in
+place. The simulation itself is next.
 
 <details>
 <summary>Development roadmap</summary>
 
-- [ ] Project foundation and architecture
+- [x] Project foundation and architecture
 - [ ] World simulation
-- [ ] Individual character system
+- [x] Individual character system (data, placement; no behaviour yet)
 - [ ] Personality and motivation system
 - [ ] Social relationships and interactions
 - [ ] Economic simulation
@@ -217,7 +274,7 @@ Features described in this README represent the intended vision and are not nece
 - [ ] Legislative processes
 - [ ] AI-driven characters
 - [ ] Organic political movements
-- [ ] Interactive world map
+- [x] Interactive world map (provinces, cities, character layers)
 - [ ] Military simulation
 - [ ] Diplomacy
 - [ ] Persistent world simulation
