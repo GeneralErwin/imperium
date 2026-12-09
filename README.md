@@ -279,7 +279,7 @@ desktop build are in place. The simulation itself is next.
 
 - [x] Project foundation and architecture
 - [x] Browser build on GitHub Pages
-- [ ] Desktop build on Windows and Linux
+- [x] Desktop build on Windows and Linux
 - [ ] Save and load
 
 #### World and people
