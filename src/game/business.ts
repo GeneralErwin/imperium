@@ -17,13 +17,19 @@ export function stepBusinesses(
     if (countryOf) b.countryId = countryOf(b.ownerId);
     if (!country) continue;
     const owner = state.people[b.ownerId];
-    b.revenue = Math.max(0, b.capital * 0.02 + b.employees * country.wages * 0.5);
+    // A hand makes more than his wage; capital adds a little output too.
+    b.revenue = Math.max(0, b.capital * 0.03 + b.employees * country.wages * 1.3);
     const wages = b.employees * country.wages;
     const upkeep = b.capital * 0.005;
     b.profit = b.revenue - wages - upkeep;
     b.capital = Math.max(0, b.capital + b.profit);
     b.months++;
     if (owner) owner.savings += Math.max(0, b.profit * 0.5);
+    // The player's own firm pays the player's purse directly.
+    if (state.player && b.ownerId === state.player.characterId) {
+      state.player.money = Math.max(0, Math.round(state.player.money + b.profit * 0.5));
+      state.player.business = Math.max(0, (state.player.business ?? 0) + Math.round(b.profit * 0.2));
+    }
     if (b.profit < 0 && rng.chance(0.15)) {
       b.employees = Math.max(0, b.employees - 1);
       events.push(`${b.name} lays off a worker.`);

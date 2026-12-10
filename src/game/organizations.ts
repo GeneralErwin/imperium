@@ -116,6 +116,30 @@ export function joinOrg(org: InternationalOrg, countryId: number): void {
   if (!org.members.includes(countryId)) org.members.push(countryId);
 }
 
+/** Found the great-power bodies this era needs, once. Called every tick; cheap after that. */
+export function ensureInternationalOrgs(state: GameState, rng: { next: () => number }): InternationalOrg[] {
+  const orgs = (state.organizations ??= []);
+  const majors = state.majors ?? [];
+  if (!majors.length) return orgs;
+  const want: { name: string; purpose: string; size: number }[] = [
+    { name: 'League of Nations', purpose: 'peace and arbitration among the great powers', size: 8 },
+    { name: 'World Trade Council', purpose: 'open commerce and fair dealing', size: 12 }
+  ];
+  for (const w of want) {
+    if (orgs.some((o) => o.name === w.name)) continue;
+    const pool = [...majors];
+    const members: number[] = [];
+    // Shuffle lightly with the sim rng so the founding differs by world.
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(rng.next() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    members.push(...pool.slice(0, Math.min(w.size, pool.length)));
+    createInternationalOrg(state, w.name, members, w.purpose);
+  }
+  return orgs;
+}
+
 export function leaveOrg(org: InternationalOrg, countryId: number): void {
   org.members = org.members.filter((id) => id !== countryId);
 }

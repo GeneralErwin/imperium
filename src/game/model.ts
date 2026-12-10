@@ -216,6 +216,7 @@ export interface LogEntry {
 export interface Business {
   id: number;
   countryId: number;
+  cityId?: number;
   ownerId: number;
   name: string;
   sector: string;

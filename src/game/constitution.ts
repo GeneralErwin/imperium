@@ -30,17 +30,70 @@ export function validateConstitution(country: CountrySim): boolean {
   return says && (country.legitimacy ?? 0.5) > 0.05;
 }
 
+const BASIC_LAWS: Record<string, string> = {
+  civil: 'Basic civil rights are recognised.',
+  criminal: 'Common law courts handle crime.',
+  economic: 'Markets are free within the law.',
+  political: 'Elections are held where the regime allows.',
+  citizenship: 'Birth and naturalisation confer citizenship.',
+  administrative: 'Ministries carry out the laws.'
+};
+
 /** Laws evolve: a country drifts toward its ruling party's taste each year. */
 export function stepLaws(country: CountrySim, rng: { chance: (p: number) => boolean }): string[] {
   const events: string[] = [];
   country.laws ??= {};
   for (const area of LAW_AREAS) {
     if (!country.laws[area] && rng.chance(0.3)) {
-      country.laws[area] = 'A basic law stands.';
+      country.laws[area] = BASIC_LAWS[area];
+    }
+    // A long standing law can be amended by the state itself now and then.
+    if (country.laws[area] && rng.chance(0.004)) {
+      events.push(`In ${country.id}, the ${area} law is amended.`);
     }
   }
-  void rng;
   return events;
+}
+
+/**
+ * What the written laws and constitution do to the monthly numbers.
+ * Economic law bites through a plain registration cost on new firms and a
+ * small nudge to growth. Criminal law changes unrest directly. Citizenship
+ * and political law open or close the party gate. Administrative law helps
+ * when it promises order. Unknown texts stay neutral.
+ */
+export function lawEffects(country: CountrySim): { businessCost: number; canJoinParties: boolean; growthNudge: number } {
+  const t = (area: string) => (country.laws?.[area] ?? '').toLowerCase();
+  let businessCost = 0;
+  let canJoinParties = true;
+  let growthNudge = 0;
+  const econ = t('economic');
+  if (/free|open|light|low tax/i.test(econ)) { businessCost -= 250; growthNudge += 0.0006; }
+  if (/strict|heavy|ban|state control|no private/i.test(econ)) { businessCost += 900; growthNudge -= 0.0004; }
+  const crim = t('criminal');
+  if (/lenient|rehabilitation|mercy/i.test(crim)) country.unrest = Math.max(0, (country.unrest ?? 0) + 0.0004);
+  if (/harsh|severe|death|strict/i.test(crim)) country.unrest = Math.max(0, (country.unrest ?? 0) - 0.0006);
+  const pol = t('political');
+  if (/one party|party state|parties banned|no parties/i.test(pol)) canJoinParties = false;
+  const civ = t('citizenship');
+  if (/open|free movement|welcome/i.test(civ)) country.unrest = Math.max(0, (country.unrest ?? 0) - 0.0003);
+  if (/closed|strict|few/i.test(civ)) country.unrest = Math.min(1, (country.unrest ?? 0) + 0.0003);
+  const adm = t('administrative');
+  if (/efficient|modern|reform/i.test(adm)) country.stability = Math.min(0.99, (country.stability ?? 0.5) + 0.0004);
+  return { businessCost, canJoinParties, growthNudge };
+}
+
+/** Constitutional provisions with real monthly effects. */
+export function constitutionEffects(country: CountrySim): { growthNudge: number; legitimacyNudge: number } {
+  const c = (country.constitution ?? '').toLowerCase();
+  let growthNudge = 0;
+  let legitimacyNudge = 0;
+  if (/people|elected|democr|republic/i.test(c)) legitimacyNudge += 0.0006;
+  if (/king|monarch|crown/i.test(c)) legitimacyNudge += 0.0002;
+  if (/military|army rules|order first/i.test(c)) legitimacyNudge -= 0.0008;
+  if (/free trade|markets|industry/i.test(c)) growthNudge += 0.0004;
+  if (/rights|protections|freedom/i.test(c)) legitimacyNudge += 0.0004;
+  return { growthNudge, legitimacyNudge };
 }
 
 /** Institutional AI: the state watches its own health and says so. */

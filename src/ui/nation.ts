@@ -9,6 +9,7 @@ import { mind, MODEL_FILE } from '../game/mind';
 import { tierName } from '../game/town';
 import { warOf } from '../game/worldsim';
 import { commandReadiness } from '../game/military';
+import { LAW_AREAS } from '../game/constitution';
 import { cityById, formatNumber } from '../world/data';
 
 type Tab = 'people' | 'town' | 'meetings' | 'journal' | 'congress' | 'country' | 'world';
@@ -517,6 +518,14 @@ export class NationPanel {
         <div class="world-cards">${orgCards || '<div class="speech empty">Quiet.</div>'}</div>
       </div>
       <div class="tab-section">
+        <h3 class="tab-title">Businesses</h3>
+        ${this.businessCards()}
+      </div>
+      <div class="tab-section">
+        <h3 class="tab-title">Laws and constitution at home</h3>
+        ${this.lawCards()}
+      </div>
+      <div class="tab-section">
         <h3 class="tab-title">Food, cloth and iron at home</h3>
         ${supplyRows ? `<div class="supply-list">${supplyRows}</div>` : '<div class="speech empty">No word yet.</div>'}
         ${armyCard}
@@ -547,6 +556,37 @@ export class NationPanel {
         </div>
         <ul class="event-list action-history">${history || '<li class="empty">No actions yet.</li>'}</ul>
       </div>`;
+  }
+
+  private businessCards(): string {
+    const state = this.sim.state;
+    const pid = state.player.characterId;
+    const mine = (state.businesses ?? []).filter((b) => b.ownerId === pid);
+    const home = (state.businesses ?? []).filter((b) => b.countryId === this.sim.playerCountry().id).slice(0, 6);
+    const rowFor = (b: any) => {
+      const profitPct = b.capital > 0 ? Math.round((b.profit / Math.max(1, b.capital)) * 100) : 0;
+      const city = b.cityId != null ? (cityById.get(b.cityId)?.name ?? '') : '';
+      return `<div class="world-card${b.ownerId === pid ? ' is-home' : ''}">
+        <div class="world-card-top"><span class="world-card-name">${b.name}</span><span class="world-card-tag">${b.sector}${b.ownerId === pid ? ' - yours' : ''}</span></div>
+        <div class="world-card-line">${city ? city + ' - ' : ''}${b.employees} hands - capital ${fmtMoney(b.capital)} - ${b.months} months old</div>
+        ${meterRow('Profit', 50 + profitPct, '%')}
+      </div>`;
+    };
+    const mineHtml = mine.length ? `<p class="tab-note">Your firms</p><div class="world-cards">${mine.map(rowFor).join('')}</div>` : '';
+    const homeHtml = home.length ? `<div class="world-cards">${home.map(rowFor).join('')}</div>` : '<div class="speech empty">No firm has opened yet. Describe one: start a bakery.</div>';
+    return mineHtml + homeHtml;
+  }
+
+  private lawCards(): string {
+    const c = this.sim.playerCountry();
+    const areas = LAW_AREAS.map((a) => {
+      const text = c.laws?.[a] ?? 'No law on record.';
+      return `<div class="world-card"><div class="world-card-top"><span class="world-card-name">${a[0].toUpperCase() + a.slice(1)} law</span></div><div class="world-card-line">${text}</div></div>`;
+    }).join('');
+    const amendments = (c.amendments ?? []).slice(-3).map((a) => `<li>${a}</li>`).join('');
+    return `<div class="world-cards">${areas}</div>
+      <div class="world-card"><div class="world-card-top"><span class="world-card-name">Constitution</span></div><div class="world-card-line">${c.constitution ?? 'Unwritten.'}</div></div>
+      ${amendments ? `<ul class="event-list">${amendments}</ul>` : ''}`;
   }
 
   // ------------------------------------------------------------ wiring

@@ -6,14 +6,14 @@ import { cityById } from '../world/data';
 import { cleanLine, mind } from './mind';
 import { meetingsFor, tierOf, workplacesFor } from './town';
 import { stepArmy, stepEconomy, stepSociety } from './economy';
-import { stepBusinesses, businessAI } from './business';
+import { stepBusinesses, businessAI, createBusiness as makeBusiness } from './business';
 import { stepDiplomacy, foreignPolicyAI } from './diplomacy';
 import { recordHistory, publishNews, remember, addObjective } from './memory';
-import { proposeAmendment, rewriteConstitution, validateConstitution, setLaw } from './constitution';
+import { proposeAmendment, rewriteConstitution, validateConstitution, setLaw, stepLaws, lawEffects, constitutionEffects, institutionalAI } from './constitution';
 import { signTreaty, recognize } from './diplomacy';
 import { talkTo } from './conversation';
 import { stepMarket, stepSupplyChain } from './market';
-import { stepOrganizations, ensureSocialOrgs, createInternationalOrg as makeOrg } from './organizations';
+import { stepOrganizations, ensureSocialOrgs, ensureInternationalOrgs, createInternationalOrg as makeOrg } from './organizations';
 import { stepDemographics, socialMobility } from './demographics';
 import { stepAutonomy } from './autonomy';
 import { parseAction, splitActionText } from './actions';
@@ -253,7 +253,18 @@ export class Simulation {
     const countryOf = (personId: number) => this.world.characters[personId]?.countryId ?? 0;
     for (const text of stepBusinesses(s, this.rng, countryOf)) this.log('world', text, home);
     ensureSocialOrgs(s, this.rng);
+    ensureInternationalOrgs(s, this.rng);
     for (const text of stepOrganizations(s, this.rng)) this.log('world', text, home);
+    // Written law and constitution push the numbers, a little each month.
+    for (const c of s.countries) {
+      for (const text of stepLaws(c, this.rng)) this.log('world', text, c.id);
+      const law = lawEffects(c);
+      c.growthBase = clamp(c.growthBase + law.growthNudge, -0.02, 0.06);
+      const con = constitutionEffects(c);
+      c.growthBase = clamp(c.growthBase + con.growthNudge, -0.02, 0.06);
+      c.legitimacy = clamp((c.legitimacy ?? 0.5) + con.legitimacyNudge, 0.02, 0.99);
+    }
+    for (const text of institutionalAI(s.countries[home], this.world.countries[home].name)) this.log('nation', text, home);
     for (const text of stepDemographics(s, this.world, this.rng)) this.log('world', text, home);
     for (const text of socialMobility(s, this.world, this.rng)) this.log('world', text, home);
     for (const text of businessAI(s, this.rng, countryOf)) this.log('world', text, home);
@@ -369,10 +380,12 @@ export class Simulation {
         return player.office === 'mp' || player.office === 'minister'
           ? { available: true, reason: '' }
           : { available: false, reason: 'Needs a seat in parliament' };
-      case 'business':
-        return player.money >= 3000 ? { available: true, reason: '' } : { available: false, reason: 'Needs $3,000' };
+      case 'business': {
+        const cost = 3000 + lawEffects(country).businessCost;
+        return player.money >= cost ? { available: true, reason: '' } : { available: false, reason: `Needs $${Math.max(0, cost).toLocaleString('en-US')}` };
+      }
       case 'invest':
-        if (player.business <= 0) return { available: false, reason: 'You have no business' };
+        if (!(s.businesses ?? []).some((b) => b.ownerId === player.characterId)) return { available: false, reason: 'You have no business' };
         return player.money >= 500 ? { available: true, reason: '' } : { available: false, reason: 'Needs $500' };
       case 'lead': {
         if (!party) return { available: false, reason: 'Join a party first' };
@@ -401,6 +414,7 @@ export class Simulation {
     const character = this.world.characters[player.characterId];
     const country = s.countries[character.countryId];
     const party = this.playerParty();
+    const city = cityById.get(character.cityId);
     let message = '';
     let logKind: 'personal' | 'nation' | 'world' = 'personal';
 
@@ -475,16 +489,23 @@ export class Simulation {
           }
         }
         break;
-      case 'business':
-        player.money -= 3000;
-        player.business += 3000;
-        message = 'You rent a workshop and register the firm.';
+      case 'business': {
+        const cost = Math.max(300, 3000 + lawEffects(country).businessCost);
+        player.money -= cost;
+        const firm = makeBusiness(s, player.characterId, city ? `${city.name} Workshop` : 'Your Workshop', 'craft', cost, character.countryId);
+        firm.cityId = character.cityId;
+        player.business += cost;
+        message = `You rent a workshop in ${city?.name ?? 'town'} and register ${firm.name}. It becomes part of the town economy.`;
         break;
-      case 'invest':
+      }
+      case 'invest': {
         player.money -= 500;
-        player.business += 500;
-        message = 'You put money back into the business.';
+        const mine = (s.businesses ?? []).find((b) => b.ownerId === player.characterId);
+        let message2 = 'You put money back into the business.';
+        if (mine) { mine.capital += 500; player.business += 500; message2 = `You put $500 into ${mine.name}. The firm now runs on $${Math.round(mine.capital).toLocaleString('en-US')}.`; }
+        message = message2;
         break;
+      }
       case 'rally':
         if (party) {
           country.unrest = clamp(country.unrest + 0.02, 0, 1);
@@ -604,7 +625,31 @@ export class Simulation {
   }
 
   talkToPerson(id: number, text: string): void {
-    void talkTo(this.state, id, text, this.world);
+    void talkTo(this.state, id, text, this.world).then(() => this.onNews?.());
+  }
+
+  /** Move the player to another town of the same country when the roads allow it. Plain words: "move to Chicago". */
+  moveTo(cityId: number): string {
+    const s = this.state;
+    const player = s.player;
+    const character = this.world.characters[player.characterId];
+    const city = cityById.get(cityId);
+    if (!city) return 'There is no such town.';
+    if (city.id === character.cityId) return 'You already live there.';
+    if (city.countryId !== character.countryId) return 'The border is closed to a plain move. Naturalisation takes longer.';
+    const cost = 120;
+    if (player.money < cost) return 'A move needs $120 for the wagon and a room.';
+    player.money -= cost;
+    character.cityId = city.id;
+    character.provinceId = city.provinceId;
+    character.countryId = city.countryId;
+    character.x = city.x;
+    character.y = city.y;
+    player.workplace = undefined;
+    player.workplaceId = undefined;
+    this.log('personal', `You move to ${city.name} and take a room near the market.`, city.countryId);
+    this.onTerritoryChange?.();
+    return `You move to ${city.name}.`;
   }
 
   signTreatySim(a: number, b: number, name: string): string {
@@ -730,6 +775,8 @@ export class Simulation {
       const value = colour[1].startsWith('#') ? colour[1] : named[colour[1].toLowerCase()];
       if (value) return this.setFlag(home, value);
     }
+    const biz = this.worldBusiness(part);
+    if (biz) return biz;
     if (/convention/.test(lower)) return this.conveneConvention(home);
     if (/amend/.test(lower)) return this.proposeAmendment(home, part);
     const treaty = lower.match(/(?:sign|make) (?:a )?(?:treaty|pact|agreement)(?: with)?\s*(.*)$/i);
@@ -745,6 +792,13 @@ export class Simulation {
       setDoctrine(c, doctrine[1].toLowerCase() as Doctrine);
       return `The army now follows a ${doctrine[1].toLowerCase()} doctrine.`;
     }
+    if (/^move to\b|^relocate to\b/.test(lower)) {
+      const cityName = part.replace(/^\s*(move|relocate)\s+to\s+/i, '').trim().replace(/\.$/, '');
+      const city = [...cityById.values()].find((c) => c.name.toLowerCase() === cityName.toLowerCase());
+      if (city) return this.moveTo(city.id);
+      // A town we cannot place yet: tell the player plainly.
+      return `I cannot find a town called ${cityName}.`;
+    }
     return null;
   }
 
@@ -752,24 +806,30 @@ export class Simulation {
     const s = this.state;
     const player = s.player;
     const character = this.world.characters[player.characterId];
-    if (player.money < capital) return 'Not enough money.';
-    player.money -= capital;
-    const b = {
-      id: s.nextBusinessId ?? 1,
-      countryId: character.countryId,
-      ownerId: player.characterId,
-      name,
-      sector,
-      capital,
-      employees: 1,
-      revenue: 0,
-      profit: 0,
-      months: 0
-    };
-    s.nextBusinessId = (s.nextBusinessId ?? 1) + 1;
-    s.businesses = [...(s.businesses ?? []), b];
-    player.business += capital;
+    const cost = capital + lawEffects(this.playerCountry()).businessCost;
+    if (player.money < cost) return 'Not enough money.';
+    player.money -= cost;
+    const b = makeBusiness(s, player.characterId, name, sector, cost, character.countryId);
+    b.cityId = character.cityId;
+    player.business += cost;
+    this.log('personal', `You start ${name} in ${cityById.get(character.cityId)?.name ?? 'town'}: ${sector}, $${Math.round(cost).toLocaleString('en-US')} in firm capital.`, character.countryId);
+    this.onTick?.();
     return `You start ${name}.`;
+  }
+
+  /** Plain-words business asks: "start a bakery in Chicago" or "open a firm called Smith & Sons". */
+  private worldBusiness(part: string): string | null {
+    const lower = part.toLowerCase();
+    if (!/(business|firm|company|bakery|foundry|mill|shop|factory|brewery|workshop|store)/.test(lower)) return null;
+    const named = lower.match(/(?:called|named|call it)\s+([^,.;]+)/i) ?? lower.match(/establish (?:a|an|the)?\s*(?:\w+\s+){0,2}(?:in\s+\w+\s*)?.*?called\s+([^,.;]+)/i);
+    const cityMatch = /in\s+([A-Z][A-Za-z ]{2,30})\s*$/.exec(part.trim());
+    const sectorMatch = lower.match(/(bakery|foundry|mill|brewery|factory|workshop|store|shipping|trade|cloth)/);
+    const sector = sectorMatch?.[1] ?? 'craft';
+    const capital = 3000;
+    const name = named ? named[1].trim().replace(/\.$/, '') : `${sector.replace(/^./, (c) => c.toUpperCase())} of ${this.world.characters[this.state.player.characterId].name.split(' ').pop() ?? 'yours'}`;
+    const result = this.createBusiness(name, sector, capital);
+    void cityMatch;
+    return result === 'Not enough money.' ? 'A firm needs $3,000 in capital first.' : result;
   }
 
   private mindTalk(id: number, situation: string, maxTokens = 55): void {
@@ -948,6 +1008,7 @@ export class Simulation {
     const s = this.state;
     const player = s.player;
     if (player.partyId >= 0) return 'You are already in a party.';
+    if (!lawEffects(this.playerCountry()).canJoinParties && this.rng.chance(0.85)) return 'The political law closes its doors: parties are not open to join.';
     const party = s.parties[partyId];
     if (!party) return 'That party does not exist.';
     player.partyId = partyId;

@@ -89,7 +89,14 @@ function characterCard(c: Character, sim?: Simulation): string {
       ${person ? row('Party', party ? party.name : 'None') : ''}
       ${person ? row('Office', officeName(person.office)) : ''}
       ${person ? row('Income', `${fmtMoney(person.income)} a month`) : ''}
+      ${person ? row('Savings', fmtMoney(person.savings ?? 0)) : ''}
+      ${person?.motivation ? row('Wants', person.motivation) : ''}
+      ${person ? row('Wellbeing', `${Math.round(person.wellbeing)} of 100`) : ''}
+      ${person ? row('Trust in you', `${Math.round(person.trust ?? 50)} of 100`) : ''}
+      ${person?.objectives?.length ? row('Goals', person.objectives.slice(0, 3).join('; ')) : ''}
     </dl>
+    ${person?.memory?.length ? `<div class="kicker">What they remember</div><ul class="event-list">${person.memory.slice(-4).map((m) => `<li>${m}</li>`).join('')}</ul>` : ''}
+    ${person?.inbox?.length ? `<div class="kicker">Letters waiting</div><ul class="event-list">${person.inbox.slice(-3).map((m) => `<li>${m.text}</li>`).join('')}</ul>` : ''}
     ${row('Standing', wealthBar(c.wealth)).replace('<dt>Standing</dt>', '').replace('<dd>', '<dd class="wide">')}
     ${c.player ? '' : `<button class="link" data-focus="${c.id}">Show only this person on the map</button>`}`;
 }

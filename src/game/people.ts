@@ -217,10 +217,15 @@ export function stepPlayer(state: GameState, world: World, rng: Rng): SimEvent[]
   const living = Math.round(country.wages * 0.55 * (country.prices / 100));
   player.money += player.monthly - living;
 
+  // Money tied up in firms lives in state.businesses; player.business is a
+  // plain pointer kept for old saves and the money cell in the life panel.
   if (player.business > 0) {
-    const profit = Math.round(player.business * (0.004 + country.growth / 24 + rng.gauss() * 0.003));
-    player.money += profit;
-    player.business = Math.max(0, player.business + Math.round(profit * 0.3));
+    const mine = (state.businesses ?? []).filter((b) => b.ownerId === player.characterId);
+    // Legacy book money (no firm record yet) still pays out a little.
+    const legacy = player.business - mine.reduce((sum, b) => sum + b.capital, 0);
+    if (legacy > 50) {
+      player.money += Math.round(legacy * (0.004 + country.growth / 24 + rng.gauss() * 0.003));
+    }
   }
 
   const stressTarget = clamp(
