@@ -88,7 +88,17 @@ export function runElection(state: GameState, c: CountrySim, rng: Rng): string {
 
   for (const s of seats) s.party.seats = s.seats;
 
-  const winner = [...parties].sort((a, b) => b.seats - a.seats)[0];
+  const sorted = [...parties].sort((a, b) => b.seats - a.seats);
+  const winner = sorted[0];
+  // Coalition: if no majority, bring in the next party until a majority holds.
+  let coalitionSeats = winner.seats;
+  const coalition = [winner.id];
+  let idx = 1;
+  while (coalitionSeats < c.seatsTotal / 2 && idx < sorted.length) {
+    coalition.push(sorted[idx].id);
+    coalitionSeats += sorted[idx].seats;
+    idx++;
+  }
   const previous = state.parties[c.ruling];
   c.ruling = winner.id;
   c.lastElection = state.month;
@@ -104,9 +114,10 @@ export function runElection(state: GameState, c: CountrySim, rng: Rng): string {
   }
   if (winner.leaderId >= 0) c.headId = winner.leaderId;
 
+  const coalitionText = coalition.length > 1 ? ` Coalition with ${coalition.length - 1} partner${coalition.length > 2 ? 's' : ''}.` : '';
   const changed = previous.id !== winner.id ? ' Power changes hands.' : ' The government keeps its majority.';
   const turnout = clamp(0.55 + c.legitimacy * 0.35 - rng.next() * 0.08, 0.3, 0.95);
-  return `${winner.name} wins the election with ${winner.seats} of ${c.seatsTotal} seats. Turnout ${Math.round(
+  return `${winner.name} wins the election with ${winner.seats} of ${c.seatsTotal} seats.${coalitionText} Turnout ${Math.round(
     turnout * 100
   )}%.${changed}`;
 }

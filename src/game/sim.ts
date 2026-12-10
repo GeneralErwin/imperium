@@ -11,7 +11,7 @@ import { stepDiplomacy, foreignPolicyAI } from './diplomacy';
 import { recordHistory, publishNews, remember, addObjective } from './memory';
 import { talkTo } from './conversation';
 import { stepMarket } from './market';
-import { stepOrganizations } from './organizations';
+import { stepOrganizations, createInternationalOrg as makeOrg } from './organizations';
 import { stepDemographics } from './demographics';
 import { stepAutonomy } from './autonomy';
 import { hasElections, monthLabel, type CountrySim, type GameState, type Office } from './model';
@@ -580,6 +580,7 @@ export class Simulation {
     const def = this.world.countries[countryId];
     if (!def) return 'No such country.';
     def.name = name;
+    this.onTerritoryChange?.();
     return `The country is now called ${name}.`;
   }
 
@@ -587,6 +588,7 @@ export class Simulation {
     const def = this.world.countries[countryId];
     if (!def) return 'No such country.';
     def.color = color;
+    this.onTerritoryChange?.();
     return 'The flag is changed.';
   }
 
@@ -599,7 +601,8 @@ export class Simulation {
     return 'Negotiations improve relations.';
   }
 
-  createInternationalOrg(name: string, _members: number[], purpose: string): string {
+  createInternationalOrg(name: string, members: number[], purpose: string): string {
+    makeOrg(this.state, name, members, purpose);
     return `International organization ${name} created for ${purpose}.`;
   }
 

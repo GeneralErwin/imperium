@@ -16,14 +16,30 @@ export interface InternationalOrg {
   name: string;
   members: number[];
   purpose: string;
+  influence: number;
 }
 
-export function stepOrganizations(_state: GameState): string[] {
+export function stepOrganizations(state: GameState): string[] {
   const events: string[] = [];
-  // placeholder: organizations already represented by movements and treaties
+  const orgs = (state.organizations ?? []) as InternationalOrg[];
+  for (const org of orgs) {
+    org.influence = Math.min(1, (org.influence ?? 0) + 0.01);
+    if (org.influence > 0.5 && Math.random() < 0.02) {
+      events.push(`The ${org.name} grows in influence.`);
+    }
+  }
   return events;
 }
 
 export function createInternationalOrg(state: GameState, name: string, members: number[], purpose: string): InternationalOrg {
-  return { id: (state.nextMovementId ?? 1) + 1000, name, members, purpose };
+  const org: InternationalOrg = {
+    id: state.nextOrgId ?? 1,
+    name,
+    members,
+    purpose,
+    influence: 0.1
+  };
+  state.nextOrgId = (state.nextOrgId ?? 1) + 1;
+  state.organizations = [...(state.organizations ?? []), org];
+  return org;
 }

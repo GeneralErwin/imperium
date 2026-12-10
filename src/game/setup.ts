@@ -483,6 +483,7 @@ export function createState(world: World, seed?: number): GameState {
     wars,
     relations,
     treaties: [],
+    organizations: [],
     businesses: [],
     history: [],
     news: opening.map((text) => ({
@@ -512,7 +513,8 @@ export function createState(world: World, seed?: number): GameState {
     nextBillId: 1,
     nextMovementId: 1,
     nextWarId: 1,
-    nextBusinessId: 1
+    nextBusinessId: 1,
+    nextOrgId: 1
   };
 }
 
