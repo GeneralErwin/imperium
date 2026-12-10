@@ -1206,3 +1206,126 @@ button.link:hover {
 .offer-row button {
   padding: 4px 8px;
 }
+
+/* --- your circle -------------------------------------------------------- */
+
+.circle-list,
+.town-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.circle-list li {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  padding: 7px 0;
+  border-bottom: 1px dotted rgba(201, 169, 97, 0.12);
+}
+
+.circle-list li:last-child {
+  border-bottom: none;
+}
+
+.circle-person {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.circle-person:hover .circle-name {
+  color: var(--gold);
+}
+
+.circle-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.circle-name {
+  font-family: var(--serif);
+  font-size: 12.5px;
+  color: #ece3cf;
+  line-height: 1.2;
+}
+
+.circle-kind {
+  flex: none;
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.circle-meta {
+  display: block;
+  margin: 1px 0 4px;
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+.circle-meter {
+  display: block;
+  height: 3px;
+  background: rgba(201, 169, 97, 0.14);
+}
+
+.circle-meter i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #8a6b34, var(--gold));
+}
+
+.circle-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: none;
+}
+
+.circle-actions button {
+  padding: 3px 7px;
+  font-size: 8px;
+  letter-spacing: 0.1em;
+}
+
+.town-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px dotted rgba(201, 169, 97, 0.12);
+  font-size: 10.5px;
+}
+
+.town-list li:last-child {
+  border-bottom: none;
+}
+
+.link-person {
+  padding: 0;
+  background: none;
+  border: none;
+  color: #e6dcc4;
+  font-family: var(--serif);
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.link-person:hover {
+  color: var(--gold);
+}
+
+.life-money {
+  flex-wrap: wrap;
+}

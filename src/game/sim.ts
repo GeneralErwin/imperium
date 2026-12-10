@@ -14,14 +14,7 @@ import {
   stepParties
 } from './politics';
 import { clamp, Rng } from './rng';
-import {
-  applyTerritory,
-  buyCession,
-  cessionLeft,
-  declareWarOnMexico,
-  scenarioWarActive,
-  stepScenario
-} from './scenario';
+import { applyTerritory, buyCession, declareWarOnMexico, stepScenario } from './scenario';
 import { createState } from './setup';
 import { stepWorld, warOf } from './worldsim';
 
@@ -38,8 +31,7 @@ export type ActionKind =
   | 'invest'
   | 'rally'
   | 'lead'
-  | 'purchase'
-  | 'war';
+  | 'raise';
 
 export interface ActionInfo {
   kind: ActionKind;
@@ -51,8 +43,8 @@ export interface ActionInfo {
 
 const ACTIONS: { kind: ActionKind; label: string; hint: string }[] = [
   { kind: 'work', label: 'Work hard', hint: 'More pay, more stress' },
-  { kind: 'study', label: 'Study', hint: '$60 for skill' },
   { kind: 'rest', label: 'Rest', hint: 'Calm the nerves' },
+  { kind: 'study', label: 'Study', hint: 'Books and evening classes' },
   { kind: 'mingle', label: 'Meet people', hint: 'A new face in town' },
   { kind: 'partywork', label: 'Party work', hint: 'Build your standing' },
   { kind: 'campaign', label: 'Campaign', hint: 'Win votes for your party' },
@@ -61,12 +53,8 @@ const ACTIONS: { kind: ActionKind; label: string; hint: string }[] = [
   { kind: 'business', label: 'Start a business', hint: '$3,000 down' },
   { kind: 'invest', label: 'Invest', hint: '$500 into the firm' },
   { kind: 'rally', label: 'Speak at a rally', hint: 'Stirs the crowd' },
-  { kind: 'lead', label: 'Lead the party', hint: 'Take the empty chair' }
-];
-
-const SCENARIO_ACTIONS: { kind: ActionKind; label: string; hint: string }[] = [
-  { kind: 'purchase', label: 'Buy the Mexican lands', hint: 'A treaty and a payment' },
-  { kind: 'war', label: 'Declare war on Mexico', hint: 'Congress and the army' }
+  { kind: 'lead', label: 'Lead the party', hint: 'Take the empty chair' },
+  { kind: 'raise', label: 'Ask for a raise', hint: 'Wages, if they listen' }
 ];
 
 const SAVE_KEY = 'imperium.save.v1';
@@ -116,6 +104,63 @@ export class Simulation {
 
   person(id: number) {
     return this.state.people[id];
+  }
+
+  /** Everyone you know, closest first. */
+  relationsList(): {
+    id: number;
+    name: string;
+    kind: string;
+    affinity: number;
+    occupation: string;
+    office: Office;
+  }[] {
+    const s = this.state;
+    const player = s.people[s.player.characterId];
+    const list: {
+      id: number;
+      name: string;
+      kind: string;
+      affinity: number;
+      occupation: string;
+      office: Office;
+    }[] = [];
+    for (const relation of player.relations) {
+      const character = this.world.characters[relation.id];
+      if (!character) continue;
+      list.push({
+        id: relation.id,
+        name: character.name,
+        kind: relation.kind,
+        affinity: Math.round(relation.affinity),
+        occupation: character.occupation,
+        office: s.people[relation.id]?.office ?? 'none'
+      });
+    }
+    return list.sort((a, b) => b.affinity - a.affinity);
+  }
+
+  /** The people of your own town, richest first. */
+  townFigures(): { id: number; name: string; occupation: string; office: Office; wealth: number }[] {
+    const s = this.state;
+    const home = this.world.characters[s.player.characterId];
+    return this.world.characters
+      .filter((c) => c.cityId === home.cityId && c.id !== home.id)
+      .sort((a, b) => b.wealth - a.wealth)
+      .slice(0, 8)
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        occupation: c.occupation,
+        office: s.people[c.id]?.office ?? 'none',
+        wealth: c.wealth
+      }));
+  }
+
+  /** What you pay each month to live where you live. */
+  householdCost(): number {
+    const country = this.playerCountry();
+    return Math.max(1, Math.round(country.wages * 0.55 * (country.prices / 100)));
   }
 
   log(kind: 'personal' | 'nation' | 'world', text: string, countryId: number): void {
@@ -216,8 +261,7 @@ export class Simulation {
   // ------------------------------------------------------------ the player
 
   actionInfo(): ActionInfo[] {
-    const list = this.world.scenario ? [...SCENARIO_ACTIONS, ...ACTIONS] : ACTIONS;
-    return list.map((action) => {
+    return ACTIONS.map((action) => {
       const state = this.actionState(action.kind);
       return { ...action, available: state.available, reason: state.reason };
     });
@@ -266,20 +310,9 @@ export class Simulation {
         }
         return { available: true, reason: '' };
       }
-      case 'purchase': {
-        if (!this.world.scenario) return { available: false, reason: 'No such treaty here' };
-        if (player.office === 'none') return { available: false, reason: 'Needs a seat in Congress' };
-        if (!cessionLeft(this.world, s).length) return { available: false, reason: 'The land is American already' };
-        if (country.treasury < this.world.scenario.offer) {
-          return { available: false, reason: 'The treasury is short' };
-        }
-        return { available: true, reason: '' };
-      }
-      case 'war': {
-        if (!this.world.scenario) return { available: false, reason: 'No such war here' };
-        if (player.office === 'none') return { available: false, reason: 'Needs a seat in Congress' };
-        if (!cessionLeft(this.world, s).length) return { available: false, reason: 'Nothing left to fight over' };
-        if (scenarioWarActive(s, this.world)) return { available: false, reason: 'Already at war with Mexico' };
+      case 'raise': {
+        if ((player.wageBonus ?? 0) >= 0.3) return { available: false, reason: 'You are paid well already' };
+        if (player.reputation < 20) return { available: false, reason: 'Nobody will listen yet' };
         return { available: true, reason: '' };
       }
       default:
@@ -389,17 +422,15 @@ export class Simulation {
           message = `You speak to a crowd of party supporters in ${this.world.countries[country.id].name}.`;
         }
         break;
-      case 'purchase': {
-        const result = buyCession(s, this.world, this.rng);
-        message = result.text;
-        logKind = 'world';
-        if (result.ok) this.onTerritoryChange?.();
-        break;
-      }
-      case 'war': {
-        const result = declareWarOnMexico(s, this.world, this.rng);
-        message = result.text;
-        logKind = 'world';
+      case 'raise': {
+        const chance = clamp(0.15 + player.reputation / 160 + player.skill / 320, 0.08, 0.9);
+        if (this.rng.chance(chance)) {
+          player.wageBonus = clamp((player.wageBonus ?? 0) + 0.06, 0, 0.3);
+          message = 'They agree to better wages. Your pay rises a little each month.';
+        } else {
+          player.stress = clamp(player.stress + 5, 0, 99);
+          message = 'The answer is no. Your master says times are hard.';
+        }
         break;
       }
       case 'lead':
@@ -419,6 +450,67 @@ export class Simulation {
     if (message) this.log(logKind, message, country.id);
     this.onTick?.();
     return message || 'Nothing comes of it.';
+  }
+
+  /** Visit someone you know. A month goes by. */
+  visitPerson(id: number): string {
+    const s = this.state;
+    const player = s.player;
+    const character = this.world.characters[id];
+    if (!character) return 'There is nobody there.';
+    if (player.actionMonth === s.month) return 'You have already acted this month.';
+    const person = s.people[player.characterId];
+    addRelation(person, id, 'acquaintance', 50);
+    const relation = person.relations.find((r) => r.id === id);
+    if (relation) relation.affinity = clamp(relation.affinity + 9, 0, 100);
+    const back = s.people[id];
+    addRelation(back, player.characterId, 'acquaintance', 40);
+    player.stress = clamp(player.stress - 6, 0, 99);
+    player.wellbeing = clamp(player.wellbeing + 3, 0, 100);
+    player.actionMonth = s.month;
+    player.lastAction = 'visit';
+    syncFriends(s, this.world);
+    this.log('personal', `You spend an evening with ${character.name}.`, character.countryId);
+    this.onTick?.();
+    return `You spend an evening with ${character.name}.`;
+  }
+
+  /** Help someone with money or time. */
+  helpPerson(id: number): string {
+    const s = this.state;
+    const player = s.player;
+    const character = this.world.characters[id];
+    const cost = this.world.scenario ? 8 : 120;
+    if (!character) return 'There is nobody there.';
+    if (player.actionMonth === s.month) return 'You have already acted this month.';
+    if (player.money < cost) return 'You cannot spare the money.';
+    player.money -= cost;
+    const person = s.people[player.characterId];
+    addRelation(person, id, 'acquaintance', 55);
+    const relation = person.relations.find((r) => r.id === id);
+    if (relation) relation.affinity = clamp(relation.affinity + 14, 0, 100);
+    addRelation(s.people[id], player.characterId, 'acquaintance', 55);
+    player.reputation = clamp(player.reputation + 1.5, 0, 100);
+    player.actionMonth = s.month;
+    player.lastAction = 'help';
+    syncFriends(s, this.world);
+    this.log('personal', `You help ${character.name} through a hard month.`, character.countryId);
+    this.onTick?.();
+    return `You help ${character.name} through a hard month.`;
+  }
+
+  /** A congressman can send the offer or declare war. */
+  declareWar(): string {
+    const s = this.state;
+    const player = s.player;
+    if (!this.world.scenario) return 'There is no war to declare.';
+    const result = declareWarOnMexico(s, this.world, this.rng);
+    if (result.ok) {
+      player.actionMonth = s.month;
+      this.log('world', result.text, this.playerCountry().id);
+    }
+    this.onTick?.();
+    return result.text;
   }
 
   /** Send a specific price for the Mexican lands. One offer a month. */

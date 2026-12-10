@@ -27,7 +27,7 @@ const state: {
   hover: Selection | null;
   perf: boolean;
 } = {
-  layer: 'all',
+  layer: 'friends',
   focusId: sim.state.friendIds[0] ?? playerId,
   selected: null,
   hover: null,
@@ -103,18 +103,26 @@ function flash(text: string): void {
   }, 2600);
 }
 
-const nation = new NationPanel($<HTMLElement>('nation-panel'), sim, (countryId) => {
-  const capitalProvince = world.provinces.find((p) => p.countryId === countryId && p.capital);
-  const anchor = countryAnchor.get(countryId);
-  const province = capitalProvince ?? world.provinces.find((p) => p.countryId === countryId);
-  if (province) {
-    centerOn(cam, province.x, province.y);
-    cam.zoom = Math.max(1.9, Math.min(cam.zoom, 2.6));
-    state.selected = { kind: 'province', id: province.id };
-  } else if (anchor) {
-    centerOn(cam, anchor.x, anchor.y);
+const nation = new NationPanel($<HTMLElement>('nation-panel'), sim, {
+  onCountry: (countryId) => {
+    const capitalProvince = world.provinces.find((p) => p.countryId === countryId && p.capital);
+    const anchor = countryAnchor.get(countryId);
+    const province = capitalProvince ?? world.provinces.find((p) => p.countryId === countryId);
+    if (province) {
+      centerOn(cam, province.x, province.y);
+      cam.zoom = Math.max(1.9, Math.min(cam.zoom, 2.6));
+      state.selected = { kind: 'province', id: province.id };
+    } else if (anchor) {
+      centerOn(cam, anchor.x, anchor.y);
+    }
+    refreshInspect();
+  },
+  onPerson: (id) => {
+    state.focusId = id;
+    focusOnCharacter(id, 30);
+    state.selected = { kind: 'character', id };
+    refreshInspect();
   }
-  refreshInspect();
 });
 
 function refreshAll(): void {

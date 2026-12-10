@@ -14,6 +14,47 @@ function meter(label: string, value: number, inverted = false): string {
     </div>`;
 }
 
+function ambitionOf(person: PersonSim): string {
+  if (person.ambition > 0.7 && person.idealism > 0.6) return 'to make your name';
+  if (person.ambition > 0.7) return 'to rise in the world';
+  if (person.idealism > 0.65) return 'to set things right';
+  if (person.sociability > 0.65) return 'to keep good company';
+  return 'to live in peace';
+}
+
+const WORKPLACE: Record<string, string> = {
+  lawyer: 'your own law office',
+  clerk: 'a counting house',
+  teacher: 'the school house',
+  doctor: 'a surgery on the square',
+  merchant: 'your shop',
+  shopkeeper: 'your shop',
+  farmer: 'your farm outside town',
+  labourer: 'the docks',
+  soldier: 'the garrison',
+  servant: 'a house on the hill',
+  printer: 'the newspaper office',
+  journalist: 'the newspaper office',
+  'civil servant': 'the custom house',
+  politician: 'the party rooms',
+  surveyor: 'the land office',
+  blacksmith: 'the forge',
+  carpenter: 'the yard',
+  sailor: 'the harbour',
+  'factory worker': 'the mill',
+  'police officer': 'the watch house',
+  nurse: 'the hospital',
+  engineer: 'the works',
+  'software developer': 'an office',
+  accountant: 'an office',
+  driver: 'the yard',
+  mechanic: 'the workshop',
+  'construction worker': 'a building site',
+  'shop assistant': 'a shop',
+  student: 'the college',
+  retired: 'home'
+};
+
 function traitsOf(person: PersonSim): string {
   const list: [string, number][] = [
     ['ambitious', person.ambition],
@@ -63,10 +104,12 @@ export function renderLife(root: HTMLElement, sim: Simulation): void {
         <div class="life-name">${character.name}</div>
         <div class="life-sub">${player.age} years old, ${character.occupation}</div>
         <div class="life-sub">${city ? city.name : ''}, ${sim.world.countries[character.countryId].name}</div>
+        <div class="life-sub">Work: ${WORKPLACE[character.occupation] ?? 'a firm in town'}</div>
       </div>
       <div class="life-money">
         <div><span class="muted">Balance</span><b>${fmtMoney(player.money)}</b></div>
-        <div><span class="muted">Monthly</span><b>${fmtMoney(player.monthly)}</b></div>
+        <div><span class="muted">Wage</span><b>${fmtMoney(player.monthly)}</b></div>
+        <div><span class="muted">Household</span><b>${fmtMoney(sim.householdCost())}</b></div>
         ${player.business > 0 ? `<div><span class="muted">Business</span><b>${fmtMoney(player.business)}</b></div>` : ''}
       </div>
       ${meter('Skill', player.skill)}
@@ -76,7 +119,8 @@ export function renderLife(root: HTMLElement, sim: Simulation): void {
       <div class="life-lines">
         <div><span class="muted">Party</span><em>${party ? party.name : 'None'}</em></div>
         <div><span class="muted">Office</span><em>${officeName(player.office)}</em></div>
-        <div><span class="muted">Temper</span><em>${traitsOf(person)}</em></div>
+        <div><span class="muted">Nature</span><em>${traitsOf(person)}</em></div>
+        <div><span class="muted">Ambition</span><em>${ambitionOf(person)}</em></div>
       </div>
       ${partyPicker}
       <div class="life-actions">

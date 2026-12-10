@@ -243,12 +243,17 @@ the build sets that base path.
 - Your life takes one action a month. Work, study, rest, meet people, do party
   work, campaign, stand for parliament, propose a bill, start or invest in a
   business, speak at a rally, or take the chair of your party.
-- The Nation panel has five tabs: Realm, Politics, World, Chronicle and
-  Countries. Chronicle keeps the last fifty events.
+- Your world panel has five tabs: Circle, Town, Journal, Congress and Country.
+  Circle lists the people you know. Visit or help one person a month. Town shows
+  your home and the faces you might meet there. Journal keeps your own life and
+  the headlines apart. Congress holds bills and, in 1846, the Mexican lands.
+  Country is background, not a control panel.
+- The map starts with your circle, not the whole population. Switch to Everyone
+  in the People panel to see all the people on the map.
 - Save and Load use browser storage. Export and Import write a small JSON file
   you can keep or move to another machine.
-- In the 1846 scenario the Realm tab has a price box. Type a sum in millions and
-  press Send to offer it to Mexico.
+- In the 1846 scenario the Congress tab has a price box. Type a sum in millions
+  and press Send to offer it to Mexico. The button waits until you hold a seat.
 - Where am I centres the map on your character.
 - The console has `imperium` for quick checks, for example
   `imperium.focusOnCharacter(12)` or `imperium.sim.doAction('work')`.
@@ -293,10 +298,16 @@ own household.
   These decisions are rules that read the person's traits and the state of the
   country. A hosted language model can replace the rules later, because the
   simulation only needs structured actions back.
-- Your life. You have money, a monthly wage, skill, public standing, wellbeing and
-  stress. You can join a party, build a local network, stand for parliament at the
-  next election, win a seat, enter the cabinet, take a party chair, or run a
-  business. The map and the panels update as months pass.
+- Your life. You have money, a monthly wage, a household cost, skill, public
+  standing, wellbeing and stress. You know people: friends, family, rivals and
+  acquaintances, each with an affinity score. Visiting and helping them changes
+  that score, and small news about them lands in your journal. You can join a
+  party, build a local network, stand for election, win a seat, enter the cabinet,
+  take a party chair, or run a business. The map and the panels update as months
+  pass.
+- One person, not a state. The map starts on the people you know. The country
+  figures are background. The only national levers are the ones your own office
+  gives you, and they sit behind the Congress tab.
 
 The whole state is plain JSON. Save and Load keep it in browser storage, and
 Export writes the same JSON to a file.
@@ -325,8 +336,8 @@ the United States yet.
 
 California, Nevada, Utah, Arizona and New Mexico start as Mexican land. The aim
 is to play the Mexican Cession from the inside: climb into Congress, then send
-Mexico a price for the land in the Realm tab, or vote for war and take it. Mexico
-can refuse a poor offer, and every refusal costs goodwill. If the war goes badly
+Mexico a price for the land in the Congress tab, or vote for war and take it.
+Mexico can refuse a poor offer, and every refusal costs goodwill. If the war goes badly
 for Mexico, it gives up the land at the peace table. The provinces, their towns
 and their people then change flags, and the map redraws.
 

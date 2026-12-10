@@ -147,6 +147,7 @@ export interface PlayerState {
   office: Office;
   officeSince: number;
   business: number;
+  wageBonus?: number;
   campaign: number;
   candidate: boolean;
   actionMonth: number;

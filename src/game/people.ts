@@ -62,6 +62,7 @@ export function stepPeople(
   }
 
   events.push(...stepRelationships(state, rng));
+  events.push(...circleNews(state, world, rng));
   return events;
 }
 
@@ -151,6 +152,37 @@ function decide(
   return null;
 }
 
+const CIRCLE_NEWS = [
+  'gets a new post at the custom house',
+  'marries into a merchant family',
+  'falls ill with fever and recovers slowly',
+  'is seen arguing with a creditor',
+  'takes a room closer to the docks',
+  'is praised in the newspaper',
+  'loses a brother at sea',
+  'buys a horse and thinks himself a gentleman',
+  'is dismissed without notice',
+  'opens a small shop with a cousin'
+];
+
+/** Small things happen to the people you know. They keep the world personal. */
+function circleNews(state: GameState, world: World, rng: Rng): SimEvent[] {
+  const events: SimEvent[] = [];
+  const player = state.people[state.player.characterId];
+  for (const relation of player.relations.slice(0, 12)) {
+    if (!rng.chance(0.04)) continue;
+    const character = world.characters[relation.id];
+    if (!character) continue;
+    events.push({
+      kind: 'personal',
+      text: `${character.name} ${rng.pick(CIRCLE_NEWS)}.`,
+      countryId: character.countryId
+    });
+    relation.affinity = clamp(relation.affinity + rng.gauss() * 3, 0, 100);
+  }
+  return events;
+}
+
 function stepRelationships(state: GameState, rng: Rng): SimEvent[] {
   const player = state.people[state.player.characterId];
 
@@ -179,6 +211,7 @@ export function stepPlayer(state: GameState, world: World, rng: Rng): SimEvent[]
     country.wages *
     (0.75 + player.skill / 200) *
     (1 + player.reputation / 400) *
+    (1 + (player.wageBonus ?? 0)) *
     officePay;
   player.monthly = Math.max(60, Math.round(pay));
   const living = Math.round(country.wages * 0.55 * (country.prices / 100));
