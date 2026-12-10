@@ -232,14 +232,24 @@ the build sets that base path.
 
 **Controls**
 
+- The clock at the top moves time: pause, slow, normal, fast. Space pauses and
+  starts again. One step is one month.
 - Drag to pan, wheel to zoom. Zoom runs from the whole world down to a single
   province.
 - Click a province, a town or a person to open their card.
 - The People panel chooses what the map shows: everyone, only your friends, one
-  person you pick by name, or nobody but you.
+  person you pick by name, or nobody but you. Fold and unfold the filter list
+  with the small arrow.
+- Your life takes one action a month. Work, study, rest, meet people, do party
+  work, campaign, stand for parliament, propose a bill, start or invest in a
+  business, speak at a rally, or take the chair of your party.
+- The Nation panel has five tabs: Realm, Politics, World, Chronicle and
+  Countries. Chronicle keeps the last fifty events.
+- Save and Load use browser storage. Export and Import write a small JSON file
+  you can keep or move to another machine.
 - Where am I centres the map on your character.
 - The console has `imperium` for quick checks, for example
-  `imperium.focusOnCharacter(12)`.
+  `imperium.focusOnCharacter(12)` or `imperium.sim.doAction('work')`.
 
 **World**
 
@@ -254,8 +264,40 @@ real towns, in numbers that follow the town sizes, so the map shows a plausible
 spread of population. One of them is your character. The starting town is set in
 one line of the generator, and it is Istanbul right now.
 
-The generator also marks a small circle of friends, which is what the People filter
-works on until the relationship system is in place.
+The generator marks a small circle of friends. The simulation keeps each
+relationship as an affinity score: it rises and falls, people become friends or
+rivals, and the People filter follows the current list.
+
+**The simulation**
+
+One turn is one month. The world moves first, then the people in it, then your
+own household.
+
+- Economy. Every country has output, growth, a budget, debt, prices, wages and
+  unemployment. Tax income and spending flow through the treasury, borrowing
+  costs interest, and a weak economy pushes unemployment and prices around.
+- Politics. Each country has a regime, parties with support and seats, party
+  leaders, internal factions, elections every four years, bills that are debated
+  and voted on, and movements that grow out of unrest. A movement that gets strong
+  enough can bring down a government and change the regime.
+- Military and diplomacy. The twenty largest economies act on the world stage.
+  They have an opinion of each other, incidents push them apart, trade deals pull
+  them together, and low opinion can turn into war. Wars cost money, lives and
+  stability until one side gives up.
+- People. All 1,400 people on the map have personality traits, income, savings,
+  wellbeing and stress. Notable people make a decision each month: a head of
+  government cracks down or invests, a minister brings a bill, a party leader
+  attacks the government, a rich man opens a workshop, or two people grow close.
+  These decisions are rules that read the person's traits and the state of the
+  country. A hosted language model can replace the rules later, because the
+  simulation only needs structured actions back.
+- Your life. You have money, a monthly wage, skill, public standing, wellbeing and
+  stress. You can join a party, build a local network, stand for parliament at the
+  next election, win a seat, enter the cabinet, take a party chair, or run a
+  business. The map and the panels update as months pass.
+
+The whole state is plain JSON. Save and Load keep it in browser storage, and
+Export writes the same JSON to a file.
 
 **The map**
 
@@ -292,44 +334,47 @@ npm run tauri build
 
 ## Project Status
 
-**Current status:** Early development. The world map, the world data and the
-desktop build are in place. The simulation itself is next.
+**Current status:** Playable first pass. The map, the monthly simulation, politics,
+the economy, war, diplomacy, people and your own life all run. The depth is still
+shallow: numbers are tuned by hand and the picture is painted in broad strokes.
 
 ### Roadmap
+
+All items below are a first working version, not a finished system.
 
 #### Foundations
 
 - [x] Project foundation and architecture
 - [x] Browser build on GitHub Pages
 - [x] Desktop build on Windows and Linux
-- [ ] Save and load
+- [x] Save and load
 
 #### World and people
 
 - [x] Interactive world map (provinces, cities, character layers)
-- [x] Individual character system (data and placement, no behaviour yet)
-- [ ] World simulation
-- [ ] Personality and motivation system
-- [ ] Social relationships and interactions
-- [ ] AI-driven characters
-- [ ] Persistent world simulation
+- [x] Individual character system (data, placement and monthly behaviour)
+- [x] World simulation
+- [x] Personality and motivation system
+- [x] Social relationships and interactions
+- [x] AI-driven characters (rule based for now)
+- [x] Persistent world simulation
 
 #### Economy and society
 
-- [ ] Economic simulation
-- [ ] Political institutions
-- [ ] Political parties and factions
-- [ ] Legislative processes
-- [ ] Organic political movements
+- [x] Economic simulation
+- [x] Political institutions
+- [x] Political parties and factions
+- [x] Legislative processes
+- [x] Organic political movements
 
 #### Conflict and states
 
-- [ ] Military simulation
-- [ ] Diplomacy
+- [x] Military simulation
+- [x] Diplomacy
 
 #### Play
 
-- [ ] Playable prototype
+- [x] Playable prototype
 
 ---
 

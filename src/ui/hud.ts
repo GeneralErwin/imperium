@@ -1,5 +1,7 @@
 import type { Character, City, Province } from '../world/types';
 import type { Selection } from '../map/renderer';
+import type { Simulation } from '../game/sim';
+import { fmtMoney, officeName } from '../game/model';
 import { cityById, countryById, formatNumber, provinceById, world } from '../world/data';
 
 const TEMPERATURE: Record<string, string> = {
@@ -24,8 +26,9 @@ function row(label: string, value: string): string {
   return `<div class="stat"><dt>${label}</dt><dd>${value}</dd></div>`;
 }
 
-function provinceCard(p: Province): string {
+function provinceCard(p: Province, sim?: Simulation): string {
   const country = countryById.get(p.countryId);
+  const countrySim = sim?.state.countries[p.countryId];
   const cities = p.cities
     .map((id) => cityById.get(id))
     .filter((c): c is City => Boolean(c))
@@ -38,6 +41,8 @@ function provinceCard(p: Province): string {
       ${row('Population', formatNumber(p.pop))}
       ${row('Terrain', TEMPERATURE[p.terrain] ?? p.terrain)}
       ${row('Towns', cities || 'None')}
+      ${countrySim ? row('Ruling party', sim?.state.parties[countrySim.ruling].name ?? '?') : ''}
+      ${countrySim ? row('Stability', `${Math.round(countrySim.stability * 100)} of 100`) : ''}
     </dl>`;
 }
 
@@ -59,35 +64,47 @@ function wealthBar(value: number): string {
   return `<div class="wealth"><div class="bar"><span style="width:${pct}%"></span></div><span>${pct}</span></div>`;
 }
 
-function characterCard(c: Character): string {
+function characterCard(c: Character, sim?: Simulation): string {
   const city = cityById.get(c.cityId);
   const province = provinceById.get(c.provinceId);
   const country = countryById.get(c.countryId);
-  const relation = c.player ? '<span class="tag tag-you">This is you</span>' : c.friend ? '<span class="tag tag-friend">Friend</span>' : '';
+  const person = sim?.person(c.id);
+  const party = person && person.partyId >= 0 ? sim?.state.parties[person.partyId] : null;
+  const relation = sim && !c.player ? sim.person(sim.state.player.characterId).relations.find((r) => r.id === c.id) : undefined;
+  const tags = c.player
+    ? '<span class="tag tag-you">This is you</span>'
+    : relation && relation.kind === 'friend'
+      ? '<span class="tag tag-friend">Friend</span>'
+      : '';
   return `
-    <div class="kicker">${country?.name ?? '?'}${c.player ? '' : ', not in your circle'}</div>
-    <h3>${c.name} ${relation}</h3>
+    <div class="kicker">${country?.name ?? '?'}${
+      relation ? `, ${relation.kind} to you` : c.player ? '' : ', not in your circle'
+    }</div>
+    <h3>${c.name} ${tags}</h3>
     <dl>
       ${row('Age', String(c.age))}
       ${row('Occupation', c.occupation)}
       ${row('Lives in', city ? city.name : province?.name ?? '?')}
       ${row('Province', province?.name ?? '?')}
+      ${person ? row('Party', party ? party.name : 'None') : ''}
+      ${person ? row('Office', officeName(person.office)) : ''}
+      ${person ? row('Income', `${fmtMoney(person.income)} a month`) : ''}
     </dl>
     ${row('Standing', wealthBar(c.wealth)).replace('<dt>Standing</dt>', '').replace('<dd>', '<dd class="wide">')}
     ${c.player ? '' : `<button class="link" data-focus="${c.id}">Show only this person on the map</button>`}`;
 }
 
-export function selectionCard(sel: Selection): string {
+export function selectionCard(sel: Selection, sim?: Simulation): string {
   if (sel.kind === 'character') {
     const c = world.characters[sel.id];
-    return c ? characterCard(c) : '';
+    return c ? characterCard(c, sim) : '';
   }
   if (sel.kind === 'city') {
     const c = cityById.get(sel.id);
     return c ? cityCard(c) : '';
   }
   const p = provinceById.get(sel.id);
-  return p ? provinceCard(p) : '';
+  return p ? provinceCard(p, sim) : '';
 }
 
 export function selectionTitle(sel: Selection): string {

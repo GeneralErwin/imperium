@@ -1,15 +1,22 @@
 import { MapRenderer, type Layer, type Selection } from './map/renderer';
 import { centerOn, scaleOf, screenToWorld, zoomAt, type Camera } from './map/camera';
 import { provinceAt } from './map/geo';
-import { cityById, countryAnchor, friends, player, world } from './world/data';
-import { buildPersonList, fillLegend, selectionCard, selectionTitle } from './ui/hud';
+import { cityById, countryAnchor, world } from './world/data';
+import { buildPersonList, selectionCard, selectionTitle } from './ui/hud';
+import { Simulation } from './game/sim';
+import { renderLife } from './ui/life';
+import { NationPanel } from './ui/nation';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+
+const sim = new Simulation(world);
+const playerId = sim.state.player.characterId;
+const playerCharacter = world.characters[playerId];
 
 const canvas = $<HTMLCanvasElement>('map');
 const renderer = new MapRenderer(canvas, world);
 
-const cam: Camera = { x: player.x, y: player.y, zoom: 16 };
+const cam: Camera = { x: playerCharacter.x, y: playerCharacter.y, zoom: 16 };
 
 const state: {
   layer: Layer;
@@ -19,8 +26,8 @@ const state: {
   perf: boolean;
 } = {
   layer: 'all',
-  focusId: friends[0]?.id ?? world.characters[1]?.id ?? -1,
-  selected: { kind: 'character', id: player.id },
+  focusId: sim.state.friendIds[0] ?? playerId,
+  selected: null,
   hover: null,
   perf: false
 };
@@ -36,22 +43,39 @@ const personSearch = $<HTMLInputElement>('person-search');
 const perfReadout = $<HTMLElement>('perf-readout');
 const zoomReadout = $<HTMLElement>('zoom-readout');
 const cursorPos = $<HTMLElement>('cursor-pos');
+const dateLabel = $<HTMLElement>('world-date');
+const saveState = $<HTMLElement>('save-state');
+const lifePanel = $<HTMLElement>('life-panel');
+const peoplePanel = $<HTMLElement>('people-panel');
+const peopleMode = $<HTMLElement>('people-mode');
 
 $<HTMLElement>('world-name').textContent = world.name;
-$<HTMLElement>('world-date').textContent = `${world.month} ${world.year}`;
+dateLabel.textContent = sim.dateLabel;
 
 // ---------------------------------------------------------------- panels
 
 function peopleShown(): number {
-  if (state.layer === 'all') return world.characters.length;
-  if (state.layer === 'friends') return friends.length + 1;
-  if (state.layer === 'one') return state.focusId === player.id ? 1 : 2;
+  if (state.layer === 'all') return sim.state.people.length;
+  if (state.layer === 'friends') return sim.state.friendIds.length + 1;
+  if (state.layer === 'one') return state.focusId === playerId ? 1 : 2;
   return 1;
 }
 
+const LAYER_LABEL: Record<Layer, string> = {
+  all: 'Everyone',
+  friends: 'Friends',
+  one: 'One person',
+  none: 'Only you'
+};
+
 function refreshPeopleLabel(): void {
   peopleCount.textContent = `${peopleShown()} on the map`;
+  peopleMode.textContent = LAYER_LABEL[state.layer];
 }
+
+$<HTMLElement>('people-toggle').addEventListener('click', () => {
+  peoplePanel.classList.toggle('folded');
+});
 
 function refreshInspect(): void {
   if (!state.selected) {
@@ -60,7 +84,7 @@ function refreshInspect(): void {
   }
   inspect.hidden = false;
   inspectTitle.textContent = selectionTitle(state.selected);
-  inspectBody.innerHTML = selectionCard(state.selected);
+  inspectBody.innerHTML = selectionCard(state.selected, sim);
 }
 
 function focusOnCharacter(id: number, zoom = 40): void {
@@ -70,6 +94,37 @@ function focusOnCharacter(id: number, zoom = 40): void {
   cam.zoom = Math.max(cam.zoom, zoom);
 }
 
+function flash(text: string): void {
+  saveState.textContent = text;
+  window.setTimeout(() => {
+    if (saveState.textContent === text) saveState.textContent = '';
+  }, 2600);
+}
+
+const nation = new NationPanel($<HTMLElement>('nation-panel'), sim, (countryId) => {
+  const capitalProvince = world.provinces.find((p) => p.countryId === countryId && p.capital);
+  const anchor = countryAnchor.get(countryId);
+  const province = capitalProvince ?? world.provinces.find((p) => p.countryId === countryId);
+  if (province) {
+    centerOn(cam, province.x, province.y);
+    cam.zoom = Math.max(1.9, Math.min(cam.zoom, 2.6));
+    state.selected = { kind: 'province', id: province.id };
+  } else if (anchor) {
+    centerOn(cam, anchor.x, anchor.y);
+  }
+  refreshInspect();
+});
+
+function refreshAll(): void {
+  dateLabel.textContent = sim.dateLabel;
+  refreshPeopleLabel();
+  renderLife(lifePanel, sim);
+  nation.render();
+  refreshInspect();
+}
+
+sim.onTick = refreshAll;
+
 // layer radios
 for (const input of document.querySelectorAll<HTMLInputElement>('input[name="layer"]')) {
   input.addEventListener('change', () => {
@@ -77,6 +132,7 @@ for (const input of document.querySelectorAll<HTMLInputElement>('input[name="lay
     state.layer = input.value as Layer;
     oneBox.hidden = state.layer !== 'one';
     if (state.layer === 'one') {
+      peoplePanel.classList.remove('folded');
       buildPersonList(personSelect, personSearch.value);
       personSelect.value = String(state.focusId);
       focusOnCharacter(state.focusId);
@@ -106,8 +162,8 @@ personSearch.addEventListener('input', () => {
 });
 
 $<HTMLElement>('find-me').addEventListener('click', () => {
-  focusOnCharacter(player.id, 45);
-  state.selected = { kind: 'character', id: player.id };
+  focusOnCharacter(playerId, 45);
+  state.selected = { kind: 'character', id: playerId };
   refreshInspect();
 });
 
@@ -123,6 +179,7 @@ inspectBody.addEventListener('click', (event) => {
   state.focusId = Number(id);
   (document.querySelector('input[name="layer"][value="one"]') as HTMLInputElement).checked = true;
   state.layer = 'one';
+  peoplePanel.classList.remove('folded');
   oneBox.hidden = false;
   buildPersonList(personSelect, personSearch.value);
   personSelect.value = id;
@@ -130,31 +187,6 @@ inspectBody.addEventListener('click', (event) => {
   refreshPeopleLabel();
   state.selected = { kind: 'character', id: state.focusId };
   refreshInspect();
-});
-
-// legend
-const legendList = $<HTMLElement>('legend-list');
-fillLegend(legendList);
-legendList.addEventListener('click', (event) => {
-  const li = (event.target as HTMLElement).closest('li');
-  if (!li) return;
-  const id = Number(li.getAttribute('data-country'));
-  const country = world.countries[id];
-  if (!country) return;
-  const anchor = countryAnchor.get(id);
-  const province = world.provinces.find((p) => p.countryId === id && p.capital);
-  if (province) {
-    centerOn(cam, province.x, province.y);
-    cam.zoom = Math.max(cam.zoom, 1.9);
-    state.selected = { kind: 'province', id: province.id };
-  } else if (anchor) {
-    centerOn(cam, anchor.x, anchor.y);
-  }
-  refreshInspect();
-});
-
-$<HTMLElement>('legend-toggle').addEventListener('click', () => {
-  $<HTMLElement>('legend').classList.toggle('collapsed');
 });
 
 // zoom buttons
@@ -170,6 +202,63 @@ $<HTMLElement>('zoom-out').addEventListener('click', () =>
 $<HTMLElement>('toggle-perf').addEventListener('click', () => {
   state.perf = !state.perf;
   perfReadout.hidden = !state.perf;
+});
+
+// ---------------------------------------------------------------- clock
+
+const SPEEDS = [0, 1600, 700, 200];
+let speed = 0;
+
+function setSpeed(next: number): void {
+  speed = next;
+  for (const [id, value] of [
+    ['speed-pause', 0],
+    ['speed-1', 1],
+    ['speed-2', 2],
+    ['speed-3', 3]
+  ] as const) {
+    $(id).classList.toggle('active', value === speed);
+  }
+}
+
+$<HTMLElement>('speed-pause').addEventListener('click', () => setSpeed(0));
+$<HTMLElement>('speed-1').addEventListener('click', () => setSpeed(1));
+$<HTMLElement>('speed-2').addEventListener('click', () => setSpeed(2));
+$<HTMLElement>('speed-3').addEventListener('click', () => setSpeed(3));
+
+$<HTMLElement>('save-game').addEventListener('click', () => {
+  flash(sim.saveLocal() ? 'Game saved' : 'Save failed');
+});
+
+$<HTMLElement>('load-game').addEventListener('click', () => {
+  if (!sim.hasSave()) {
+    flash('No save found');
+    return;
+  }
+  const ok = sim.loadLocal();
+  flash(ok ? 'Game loaded' : 'Load failed');
+  if (ok) {
+    setSpeed(0);
+    focusOnCharacter(sim.state.player.characterId, 30);
+    state.selected = { kind: 'character', id: sim.state.player.characterId };
+    refreshAll();
+  }
+});
+
+$<HTMLElement>('export-game').addEventListener('click', () => {
+  sim.exportFile();
+  flash('Save file exported');
+});
+
+$<HTMLElement>('import-game').addEventListener('click', () => {
+  void sim.loadFile().then((ok) => {
+    flash(ok ? 'Game loaded' : 'Import failed');
+    if (ok) {
+      setSpeed(0);
+      focusOnCharacter(sim.state.player.characterId, 30);
+      refreshAll();
+    }
+  });
 });
 
 // ---------------------------------------------------------------- picking
@@ -217,17 +306,27 @@ function pickAt(sx: number, sy: number): Selection | null {
 function tooltipText(sel: Selection): string {
   if (sel.kind === 'character') {
     const c = world.characters[sel.id];
-    return `<strong>${c.name}</strong><small>${c.occupation}${c.friend ? ' - your friend' : ''}</small>`;
+    const person = sim.state.people[c.id];
+    const party = person && person.partyId >= 0 ? sim.state.parties[person.partyId].name : '';
+    return `<strong>${c.name}</strong><small>${c.occupation}${party ? ' - ' + party : ''}${
+      c.friend ? ' - your friend' : ''
+    }</small>`;
   }
   if (sel.kind === 'city') {
     const c = cityById.get(sel.id);
     if (!c) return '';
-    return `<strong>${c.name}</strong><small>${c.pop.toLocaleString('en-US')} people${c.capital ? ' - capital' : ''}</small>`;
+    return `<strong>${c.name}</strong><small>${c.pop.toLocaleString('en-US')} people${
+      c.capital ? ' - capital' : ''
+    }</small>`;
   }
   const p = world.provinces.find((pr) => pr.id === sel.id);
   if (!p) return '';
   const country = world.countries[p.countryId];
-  return `<strong>${p.name}</strong><small>${country?.name ?? ''} - ${p.terrain}</small>`;
+  const countrySim = sim.state.countries[p.countryId];
+  const ruling = countrySim ? sim.state.parties[countrySim.ruling].name : '';
+  return `<strong>${p.name}</strong><small>${country?.name ?? ''} - ${p.terrain}${
+    ruling ? ' - ' + ruling : ''
+  }</small>`;
 }
 
 // ---------------------------------------------------------------- input
@@ -318,6 +417,15 @@ window.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
     state.selected = null;
     refreshInspect();
+    return;
+  }
+  const typing =
+    event.target instanceof HTMLInputElement ||
+    event.target instanceof HTMLSelectElement ||
+    event.target instanceof HTMLTextAreaElement;
+  if (event.code === 'Space' && !typing) {
+    event.preventDefault();
+    setSpeed(speed === 0 ? 2 : 0);
   }
 });
 
@@ -332,8 +440,12 @@ window.addEventListener('resize', resize);
 let lastFrame = performance.now();
 let frameCount = 0;
 let frameAccum = 0;
+let tickAccum = 0;
 
 function frame(now: number): void {
+  const delta = now - lastFrame;
+  lastFrame = now;
+
   const stats = renderer.draw(
     {
       camera: cam,
@@ -347,9 +459,21 @@ function frame(now: number): void {
 
   zoomReadout.textContent = `${cam.zoom.toFixed(1)}x`;
 
+  if (speed > 0 && !document.hidden) {
+    tickAccum += delta;
+    const step = SPEEDS[speed];
+    let guard = 0;
+    while (tickAccum >= step && guard < 4) {
+      tickAccum -= step;
+      sim.tick();
+      guard++;
+    }
+  } else {
+    tickAccum = 0;
+  }
+
   frameCount++;
-  frameAccum += now - lastFrame;
-  lastFrame = now;
+  frameAccum += delta;
   if (frameAccum > 400) {
     if (state.perf) {
       const fps = (frameCount * 1000) / frameAccum;
@@ -364,17 +488,18 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 
-refreshInspect();
-refreshPeopleLabel();
+refreshAll();
 requestAnimationFrame(frame);
 
 // small handle for the console and for future tooling, harmless in production
 (window as unknown as { imperium: unknown }).imperium = {
   world,
+  sim,
   camera: cam,
   state,
   focusOnCharacter,
   pickAt,
+  setSpeed,
   redraw: () =>
     renderer.draw(
       {

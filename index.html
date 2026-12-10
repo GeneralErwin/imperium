@@ -17,34 +17,70 @@
           <span class="brand-sub">Mr. Minister</span>
         </div>
         <div class="topbar-meta">
-          <span id="world-name">The Old World</span>
+          <span id="world-name">The World</span>
           <span class="sep"></span>
-          <span id="world-date">May 1846</span>
+          <span id="world-date">January 2026</span>
+        </div>
+        <div id="clock" role="group" aria-label="Time">
+          <button id="speed-pause" class="icon active" title="Pause (space)">II</button>
+          <button id="speed-1" class="icon" title="Slow">1</button>
+          <button id="speed-2" class="icon" title="Normal">2</button>
+          <button id="speed-3" class="icon" title="Fast">3</button>
         </div>
         <div class="topbar-right">
           <span id="perf-readout" hidden></span>
-          <button id="toggle-perf" class="ghost" title="Frame timing overlay">Perf</button>
+          <button id="save-game" class="ghost">Save</button>
+          <button id="load-game" class="ghost">Load</button>
+          <button id="export-game" class="ghost">Export</button>
+          <button id="import-game" class="ghost">Import</button>
+          <button id="toggle-perf" class="ghost">Perf</button>
         </div>
       </header>
 
-      <aside id="people-panel" class="panel">
+      <div id="left-column">
+        <aside id="people-panel" class="panel folded">
+          <div class="panel-head">
+            <h2>People</h2>
+            <span id="people-mode" class="muted">Everyone</span>
+            <button id="people-toggle" class="icon" aria-label="Show people filters">v</button>
+          </div>
+          <div class="layer-list" role="radiogroup" aria-label="Who is shown on the map">
+            <label class="layer"><input type="radio" name="layer" value="all" checked /><span>Everyone</span></label>
+            <label class="layer"><input type="radio" name="layer" value="friends" /><span>My friends</span></label>
+            <label class="layer"><input type="radio" name="layer" value="one" /><span>One person</span></label>
+            <label class="layer"><input type="radio" name="layer" value="none" /><span>Nobody but me</span></label>
+          </div>
+          <div id="one-person-box" class="one-person" hidden>
+            <input id="person-search" type="text" placeholder="Search a name" autocomplete="off" />
+            <select id="person-select" size="6"></select>
+          </div>
+          <div class="panel-foot">
+            <span id="people-count" class="muted">0 on the map</span>
+            <button id="find-me" class="ghost">Where am I</button>
+          </div>
+        </aside>
+
+        <aside id="life-panel" class="panel">
+          <div class="panel-head">
+            <h2>Your life</h2>
+          </div>
+          <div class="life-body"></div>
+        </aside>
+      </div>
+
+      <aside id="nation-panel" class="panel">
         <div class="panel-head">
-          <h2>People</h2>
-          <span id="people-count" class="muted">0</span>
+          <h2 id="nation-title">Country</h2>
+          <span id="nation-tag" class="muted">Republic</span>
         </div>
-        <div class="layer-list" role="radiogroup" aria-label="Who is shown on the map">
-          <label class="layer"><input type="radio" name="layer" value="all" checked /><span>Everyone</span></label>
-          <label class="layer"><input type="radio" name="layer" value="friends" /><span>My friends</span></label>
-          <label class="layer"><input type="radio" name="layer" value="one" /><span>One person</span></label>
-          <label class="layer"><input type="radio" name="layer" value="none" /><span>Nobody but me</span></label>
+        <div class="tabs" id="nation-tabs">
+          <button class="tab active" data-tab="realm">Realm</button>
+          <button class="tab" data-tab="politics">Politics</button>
+          <button class="tab" data-tab="world">World</button>
+          <button class="tab" data-tab="chronicle">Chronicle</button>
+          <button class="tab" data-tab="countries">Countries</button>
         </div>
-        <div id="one-person-box" class="one-person" hidden>
-          <input id="person-search" type="text" placeholder="Search a name" autocomplete="off" />
-          <select id="person-select" size="8"></select>
-        </div>
-        <div class="panel-foot">
-          <button id="find-me" class="primary">Where am I</button>
-        </div>
+        <div id="tab-body" class="tab-body"></div>
       </aside>
 
       <section id="inspect" class="panel" hidden>
@@ -55,14 +91,6 @@
         <div id="inspect-body"></div>
       </section>
 
-      <div id="legend" class="panel">
-        <div class="panel-head">
-          <h2>Countries</h2>
-          <button id="legend-toggle" class="icon" aria-label="Toggle legend">-</button>
-        </div>
-        <ul id="legend-list"></ul>
-      </div>
-
       <div id="zoom-box">
         <button id="zoom-in" class="icon" aria-label="Zoom in">+</button>
         <button id="zoom-out" class="icon" aria-label="Zoom out">-</button>
@@ -70,6 +98,7 @@
 
       <footer id="statusbar">
         <span id="cursor-pos">-</span>
+        <span id="save-state"></span>
         <span id="zoom-readout">1.0x</span>
       </footer>
 
