@@ -14,6 +14,8 @@ import { stepMarket } from './market';
 import { stepOrganizations, createInternationalOrg as makeOrg } from './organizations';
 import { stepDemographics } from './demographics';
 import { stepAutonomy } from './autonomy';
+import { stepMilitary } from './military';
+import { orchestrateAI } from './orchestration';
 import { hasElections, monthLabel, type CountrySim, type GameState, type Office } from './model';
 import { addRelation, stepPeople, stepPlayer, syncFriends, type SimEvent } from './people';
 import {
@@ -238,6 +240,8 @@ export class Simulation {
     for (const text of stepDemographics(s, this.world, this.rng)) this.log('world', text, home);
     for (const text of businessAI(s, this.rng)) this.log('world', text, home);
     for (const text of stepDiplomacy(s, this.rng)) this.log('world', text, home);
+    for (const text of stepMilitary(s, this.rng)) this.log('world', text, home);
+    for (const text of orchestrateAI(s, this.rng)) this.log('world', text, home);
     for (const text of foreignPolicyAI(s, this.rng)) this.log('world', text, home);
     for (const text of stepAutonomy(s, this.rng)) this.log('personal', text, home);
 
