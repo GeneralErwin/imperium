@@ -234,7 +234,10 @@ export function createState(world: World, seed?: number): GameState {
       partyId: -1,
       office: 'none',
       relations: [],
-      lastDecision: ''
+      lastDecision: '',
+      memory: [],
+      objectives: [],
+      knowledge: []
     };
   });
 
@@ -338,7 +341,25 @@ export function createState(world: World, seed?: number): GameState {
           : -1,
       lastElection: -1,
       headId,
-      movements: []
+      movements: [],
+      constitution: regime === 'monarchy'
+        ? 'Constitutional monarchy: a crowned head above an elected parliament.'
+        : regime === 'republic'
+          ? 'Presidential republic: a president elected by the people.'
+          : regime === 'parliamentary'
+            ? 'Parliamentary republic: a prime minister answerable to parliament.'
+            : regime === 'one-party'
+              ? 'One party state: the party leads, the people follow.'
+              : 'Military government: order first, elections later.',
+      amendments: [],
+      laws: {
+        civil: 'Basic civil rights are recognised.',
+        criminal: 'Common law courts handle crime.',
+        economic: 'Markets are free within the law.',
+        political: 'Elections are held where the regime allows.',
+        citizenship: 'Birth and naturalisation confer citizenship.',
+        administrative: 'Ministries carry out the laws.'
+      }
     });
   }
 
@@ -455,6 +476,22 @@ export function createState(world: World, seed?: number): GameState {
     wars,
     relations,
     treaties: [],
+    businesses: [],
+    history: [],
+    news: opening.map((text) => ({
+      month: scenario?.startMonth ?? 0,
+      countryId: playerCharacter.countryId,
+      headline: text
+    })),
+    diplomatic: majors.flatMap((a, i) =>
+      majors.slice(i + 1).map((b) => ({
+        a,
+        b,
+        opinion: relations[`${a < b ? a : b}:${a < b ? b : a}`] ?? 0,
+        treaty: null,
+        recognized: true
+      }))
+    ),
     log: opening.map((text) => ({
       month: scenario?.startMonth ?? 0,
       kind: 'personal' as const,
@@ -467,7 +504,8 @@ export function createState(world: World, seed?: number): GameState {
     majors,
     nextBillId: 1,
     nextMovementId: 1,
-    nextWarId: 1
+    nextWarId: 1,
+    nextBusinessId: 1
   };
 }
 

@@ -6,6 +6,9 @@ import { cityById } from '../world/data';
 import { cleanLine, mind } from './mind';
 import { meetingsFor, tierOf, workplacesFor } from './town';
 import { stepArmy, stepEconomy, stepSociety } from './economy';
+import { stepBusinesses, businessAI } from './business';
+import { stepDiplomacy, foreignPolicyAI } from './diplomacy';
+import { recordHistory, publishNews, remember, addObjective } from './memory';
 import { hasElections, monthLabel, type CountrySim, type GameState, type Office } from './model';
 import { addRelation, stepPeople, stepPlayer, syncFriends, type SimEvent } from './people';
 import {
@@ -223,6 +226,14 @@ export class Simulation {
       s.player.office = 'head';
       this.log('personal', 'You are now head of government.', home);
     }
+
+    for (const text of stepBusinesses(s, this.rng)) this.log('world', text, home);
+    for (const text of businessAI(s, this.rng)) this.log('world', text, home);
+    for (const text of stepDiplomacy(s, this.rng)) this.log('world', text, home);
+    for (const text of foreignPolicyAI(s, this.rng)) this.log('world', text, home);
+
+    recordHistory(s, { month: s.month, countryId: home, text: `Simulation advanced to month ${s.month}.` });
+    publishNews(s, { month: s.month, countryId: home, headline: `Month ${s.month} passes.` });
 
     syncFriends(s, this.world);
     if (s.month % 12 === 0) this.saveLocal();
@@ -537,6 +548,36 @@ export class Simulation {
     return this.state.player.meetingMonth === this.state.month;
   }
 
+  proposeAmendment(countryId: number, text: string): void {
+    const c = this.state.countries[countryId];
+    if (!c) return;
+    (c.amendments ??= []).push(text);
+  }
+
+  createBusiness(name: string, sector: string, capital: number): string {
+    const s = this.state;
+    const player = s.player;
+    const character = this.world.characters[player.characterId];
+    if (player.money < capital) return 'Not enough money.';
+    player.money -= capital;
+    const b = {
+      id: s.nextBusinessId ?? 1,
+      countryId: character.countryId,
+      ownerId: player.characterId,
+      name,
+      sector,
+      capital,
+      employees: 1,
+      revenue: 0,
+      profit: 0,
+      months: 0
+    };
+    s.nextBusinessId = (s.nextBusinessId ?? 1) + 1;
+    s.businesses = [...(s.businesses ?? []), b];
+    player.business += capital;
+    return `You start ${name}.`;
+  }
+
   private mindTalk(id: number, situation: string, maxTokens = 55): void {
     if (!mind.ready) return;
     const character = this.world.characters[id];
@@ -620,6 +661,9 @@ export class Simulation {
     player.lastAction = 'visit';
     syncFriends(s, this.world);
     this.log('personal', `You spend an evening with ${character.name}.`, character.countryId);
+    remember(s.people[player.characterId], `Visited ${character.name}.`);
+    remember(s.people[id], `Visited by ${this.world.characters[player.characterId].name}.`);
+    addObjective(s.people[player.characterId], 'strengthen ties');
     this.mindTalk(
       id,
       `A friend, ${this.world.characters[s.player.characterId].name}, visits you at your workplace. Tell them one small thing about your life just now.`
