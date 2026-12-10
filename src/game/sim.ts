@@ -568,6 +568,41 @@ export class Simulation {
     (c.amendments ??= []).push(text);
   }
 
+  conveneConvention(countryId: number): string {
+    const c = this.state.countries[countryId];
+    if (!c) return 'No such country.';
+    (c.amendments ??= []).push('Constitutional convention convened.');
+    c.legitimacy = Math.min(0.99, (c.legitimacy ?? 0.5) + 0.05);
+    return 'A constitutional convention is called.';
+  }
+
+  renameCountry(countryId: number, name: string): string {
+    const def = this.world.countries[countryId];
+    if (!def) return 'No such country.';
+    def.name = name;
+    return `The country is now called ${name}.`;
+  }
+
+  setFlag(countryId: number, color: string): string {
+    const def = this.world.countries[countryId];
+    if (!def) return 'No such country.';
+    def.color = color;
+    return 'The flag is changed.';
+  }
+
+  negotiate(a: number, b: number): string {
+    const state = this.state;
+    const before = (state.diplomatic ?? []).find((r) => (r.a === a && r.b === b) || (r.a === b && r.b === a));
+    const cur = before?.opinion ?? 0;
+    if (before) before.opinion = Math.min(100, cur + 10);
+    else state.diplomatic = [...(state.diplomatic ?? []), { a, b, opinion: cur + 10, treaty: null, recognized: true }];
+    return 'Negotiations improve relations.';
+  }
+
+  createInternationalOrg(name: string, _members: number[], purpose: string): string {
+    return `International organization ${name} created for ${purpose}.`;
+  }
+
   runNaturalAction(text: string): string[] {
     const s = this.state;
     s.actionHistory = s.actionHistory ?? [];
