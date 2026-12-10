@@ -14,6 +14,23 @@ import { cityById, formatNumber } from '../world/data';
 type Tab = 'people' | 'town' | 'meetings' | 'journal' | 'congress' | 'country' | 'world';
 type LogFilter = 'life' | 'headlines';
 
+function meterRow(label: string, pct: number, suffix = ''): string {
+  const value = Math.round(Math.min(100, Math.max(0, pct)));
+  return `<div class="meter-row"><span class="meter-label">${label}</span><span class="meter-bar"><i style="width:${value}%"></i></span><b>${value}${suffix}</b></div>`;
+}
+
+function statCard(label: string, value: string, sub = '', wide = false): string {
+  return `<div class="stat-card${wide ? ' wide' : ''}"><small>${label}</small><b>${value}</b>${sub ? `<span class="stat-sub">${sub}</span>` : ''}</div>`;
+}
+
+const SUPPLY_ICON: Record<string, string> = {
+  grain: 'grain',
+  cloth: 'cloth',
+  iron: 'iron',
+  timber: 'timber',
+  coal: 'coal'
+};
+
 export interface PanelHandlers {
   onCountry: (id: number) => void;
   onPerson: (id: number) => void;
@@ -23,10 +40,6 @@ function row(label: string, value: string): string {
   return `<div class="stat"><dt>${label}</dt><dd>${value}</dd></div>`;
 }
 
-function bar(label: string, value: number, tone = ''): string {
-  const pct = Math.round(Math.min(1, Math.max(0, value)) * 100);
-  return `<div class="meter ${tone}"><span class="meter-label">${label}</span><span class="meter-bar"><i style="width:${pct}%"></i></span><b>${pct}</b></div>`;
-}
 
 export class NationPanel {
   private tab: Tab = 'people';
@@ -179,9 +192,11 @@ export class NationPanel {
         <div class="town-sub">${formatNumber(Math.round(city.pop))} people</div>
       </div>
       <div class="tab-section">
-        ${row('Your household', `${fmtMoney(this.sim.householdCost())} a month`)}
-        ${row('Your workplace', player.workplace ?? 'none yet')}
-        ${row('Your wage', `${fmtMoney(player.monthly)} a month`)}
+        <div class="stat-grid">
+          ${player.workplace ? statCard('Workplace', player.workplace, `${fmtMoney(player.monthly)} a month`, true) : ''}
+          ${statCard('Household', `${fmtMoney(this.sim.householdCost())}/mo`)}
+          ${statCard('Wage', `${fmtMoney(player.monthly)}/mo`)}
+        </div>
       </div>
       <div class="tab-section">
         <h3 class="tab-title">Work in ${city.name}</h3>
@@ -353,27 +368,36 @@ export class NationPanel {
         </li>`
       )
       .join('');
+    const seatsTotal = parties.reduce((sum, p) => sum + p.seats, 0);
+    const seatsBar = seatsTotal > 0
+      ? parties.map((p) => `<span style="background:${p.color};width:${Math.round((p.seats / seatsTotal) * 100)}%"></span>`).join('')
+      : '';
+    const armyPct = Math.min(100, (c.army / Math.max(1, definition.pop)) * 100 * 20);
 
     return `
       <div class="tab-section">
-        ${row('Population', formatNumber(definition.pop))}
-        ${row('Economy', fmtMoney(c.gdp))}
-        ${row('Growth', fmtPercent(c.growth))}
-        ${row('Unemployment', fmtPercent(c.unemployment))}
-        ${row('Inflation', fmtPercent(c.inflation))}
-        ${row('Debt', `${fmtMoney(c.debt)} (${fmtPercent(c.debt / Math.max(1, c.gdp), 0)})`)}
+        <h3 class="tab-title">The country at a glance</h3>
+        <div class="stat-grid">
+          ${statCard('Population', formatNumber(Math.round(definition.pop)))}
+          ${statCard('Economy', fmtMoney(c.gdp))}
+          ${statCard('Growth', fmtPercent(c.growth))}
+          ${statCard('Inflation', fmtPercent(c.inflation))}
+          ${statCard('Unemployment', fmtPercent(c.unemployment))}
+          ${statCard('Debt', `${fmtMoney(c.debt)} (${fmtPercent(c.debt / Math.max(1, c.gdp), 0)})`)}
+        </div>
       </div>
       <div class="tab-section">
-        ${bar('Stability', c.stability)}
-        ${bar('Legitimacy', c.legitimacy)}
-        ${bar('Unrest', c.unrest, 'meter-warn')}
-        ${row('Army', formatNumber(Math.round(c.army)))}
-        ${row('At war', war ? this.sim.world.countries[war.a === c.id ? war.b : war.a].name : 'No')}
+        ${meterRow('Stability', c.stability * 100, '%')}
+        ${meterRow('Legitimacy', c.legitimacy * 100, '%')}
+        ${meterRow('Unrest', c.unrest * 100, '%')}
+        ${meterRow('Army', armyPct, '')}
+        <div class="tab-note">${formatNumber(Math.round(c.army))} soldiers. At war: ${war ? this.sim.world.countries[war.a === c.id ? war.b : war.a].name : 'nobody'}.</div>
       </div>
       <div class="tab-section">
         ${row('Regime', regimeName(c.regime))}
         ${row('Ruling party', ruling.name)}
         ${row('Next election', monthsToElection >= 0 ? this.sim.label(state.month + monthsToElection) : 'None')}
+        <div class="seats-bar">${seatsBar}</div>
         <ul class="party-list">${partyRows}</ul>
       </div>`;
   }
@@ -382,50 +406,137 @@ export class NationPanel {
 
   private worldTab(): string {
     const state = this.sim.state;
-    const markets = state.countries
-      .slice(0, 6)
-      .map((c) => `<li><b>${this.sim.world.countries[c.id].name}</b> - prices ${Math.round(c.prices)}, wages ${fmtMoney(c.wages)}, unemployment ${fmtPercent(c.unemployment)}</li>`)
-      .join('');
     const home = this.sim.playerCountry().id;
-    const orgs = [
-      ...(state.organizations ?? []).slice(0, 6).map((o: any) => `<li><b>${o.name}</b> - ${o.purpose} (influence ${Math.round((o.influence ?? 0) * 100)}%, ${o.members.length} members)</li>`),
-      ...(state.socialOrgs ?? []).filter((o: any) => o.countryId === home).slice(0, 6).map((o: any) => `<li><b>${o.name}</b> - ${o.kind}, ${o.members} members</li>`),
-      ...(state.movements ?? []).filter((m) => m.countryId === home).slice(0, 6).map((m) => `<li><b>${m.name}</b> - ${m.demand} (strength ${Math.round(m.strength * 100)}%)</li>`)
-    ].filter(Boolean).join('');
+
+    const marketCards = state.countries
+      .slice(0, 6)
+      .map((c) => {
+        const name = this.sim.world.countries[c.id].name;
+        const isHome = c.id === home;
+        return `
+        <div class="world-card${isHome ? ' is-home' : ''}">
+          <div class="world-card-top"><span class="world-card-name">${name}</span>${isHome ? '<span class="world-card-tag">Home</span>' : ''}</div>
+          <div class="world-card-line">Prices ${Math.round(c.prices)} &middot; wages ${fmtMoney(c.wages)} &middot; jobless ${fmtPercent(c.unemployment)}</div>
+        </div>`;
+      })
+      .join('');
+
+    const orgCards = [
+      ...(state.organizations ?? []).slice(0, 6).map((o: any) => {
+        const influencePct = Math.round((o.influence ?? 0) * 100);
+        return `
+        <div class="world-card">
+          <div class="world-card-top"><span class="world-card-name">${o.name}</span><span class="world-card-tag">${formatNumber(o.members.length)} members</span></div>
+          <div class="world-card-line">${o.purpose}</div>
+          ${meterRow('Influence', influencePct, '%')}
+        </div>`;
+      }),
+      ...(state.socialOrgs ?? [])
+        .filter((o: any) => o.countryId === home)
+        .slice(0, 6)
+        .map((o: any) => {
+          const members = Math.round(o.members ?? 0);
+          return `
+        <div class="world-card">
+          <div class="world-card-top"><span class="world-card-name">${o.name}</span><span class="world-card-tag">${formatNumber(members)} members</span></div>
+          <div class="world-card-line">${o.kind} at home</div>
+          ${meterRow('Members', Math.min(100, Math.round((members / 3000) * 100)), '')}
+        </div>`;
+        }),
+      ...(state.movements ?? [])
+        .filter((m) => m.countryId === home)
+        .slice(0, 6)
+        .map((m) => {
+          const strengthPct = Math.round(m.strength * 100);
+          return `
+        <div class="world-card">
+          <div class="world-card-top"><span class="world-card-name">${m.name}</span><span class="world-card-tag">${strengthPct}% strong</span></div>
+          <div class="world-card-line">Wants ${m.demand}.</div>
+          ${meterRow('Strength', strengthPct, '%')}
+        </div>`;
+        })
+    ].join('');
+
     const supplies = this.sim.playerCountry().supplies ?? [];
     const supplyRows = supplies
-      .map((g) => `<li><b>${g.name}</b> - supply ${Math.round(g.supply)}, demand ${Math.round(g.demand)}, price ${Math.round(g.price)}</li>`)
+      .map((g) => {
+        const ratio = g.demand > 0 ? Math.min(100, Math.round((g.supply / g.demand) * 100)) : 100;
+        const icon = SUPPLY_ICON[g.name] ?? g.name;
+        return `
+        <div class="supply-row">
+          <span class="supply-name">${icon}</span>
+          <span class="supply-bar"><i style="width:${ratio}%"></i></span>
+          <span class="supply-val">${Math.round(g.supply)}/${Math.round(g.demand)} &middot; ${Math.round(g.price)}</span>
+        </div>`;
+      })
       .join('');
-    const armyRow = (() => {
+
+    const armyCard = (() => {
       const c = this.sim.playerCountry();
-      return `<li><b>Army</b> - ${formatNumber(Math.round(c.army))} soldiers, ${c.doctrine ?? 'defensive'} doctrine, readiness ${Math.round(commandReadiness(c) * 100)}%, logistics ${Math.round((c.logistics ?? 0.5) * 100)}%</li>`;
+      const readiness = Math.round(commandReadiness(c) * 100);
+      const logistics = Math.round((c.logistics ?? 0.5) * 100);
+      const opinion = c.publicOpinion != null ? Math.round(c.publicOpinion * 100) : null;
+      const opinionRow = opinion != null ? meterRow('Opinion', opinion, '%') : '';
+      return `
+        <div class="world-card army-card">
+          <div class="world-card-top"><span class="world-card-name">Army</span><span class="world-card-tag">${c.doctrine ?? 'defensive'} doctrine</span></div>
+          <div class="world-card-line">${formatNumber(Math.round(c.army))} soldiers at home.</div>
+          <div class="army-meters">
+            ${meterRow('Ready', readiness, '%')}
+            ${meterRow('Supply', logistics, '%')}
+            ${opinionRow}
+          </div>
+        </div>`;
     })();
-    const convo = state.log.filter((e) => e.kind === 'personal').slice(-6).reverse().map((e) => `<li>${e.text}</li>`).join('');
+
+    const convoEntries = state.log.filter((e) => e.kind === 'personal').slice(-6).reverse();
+    const convo = convoEntries.length
+      ? convoEntries
+          .map((e) => {
+            const text = e.text.replace(/^You[^.!?]*[.!?]\s*/, '');
+            return `<div class="speech">${text}</div>`;
+          })
+          .join('')
+      : '<div class="speech empty">Nobody has spoken yet.</div>';
+
     const history = (state.actionHistory ?? []).slice(-10).reverse().map((h) => `<li>${h}</li>`).join('');
+    const relations = this.sim.relationsList();
+    const talkFriends = relations
+      .map((p) => `<option value="${p.id}">${p.name}</option>`)
+      .join('');
+    const playerId = state.player.characterId;
+    const talkOptions = `<option value="${playerId}">Myself (${this.sim.world.characters[playerId]?.name ?? 'You'})</option>${talkFriends}`;
+
     return `
       <div class="tab-section">
         <h3 class="tab-title">Markets</h3>
-        <ul class="event-list">${markets || '<li class="empty">No data.</li>'}</ul>
+        <div class="world-cards">${marketCards || '<div class="speech empty">No data.</div>'}</div>
       </div>
       <div class="tab-section">
         <h3 class="tab-title">Organizations at home</h3>
-        <ul class="event-list">${orgs || '<li class="empty">Quiet.</li>'}</ul>
+        <div class="world-cards">${orgCards || '<div class="speech empty">Quiet.</div>'}</div>
       </div>
       <div class="tab-section">
         <h3 class="tab-title">Food, cloth and iron at home</h3>
-        <ul class="event-list">${supplyRows || '<li class="empty">No word yet.</li>'}</ul>
-        <ul class="event-list">${armyRow}</ul>
+        ${supplyRows ? `<div class="supply-list">${supplyRows}</div>` : '<div class="speech empty">No word yet.</div>'}
+        ${armyCard}
       </div>
       <div class="tab-section">
         <h3 class="tab-title">Last words to you</h3>
-        <ul class="event-list">${convo || '<li class="empty">Nobody has spoken yet.</li>'}</ul>
+        ${convo}
       </div>
       <div class="tab-section">
         <h3 class="tab-title">Talk to someone</h3>
-        <div class="offer-row">
-          <input id="conv-person" type="number" min="0" value="${state.player.characterId}" />
-          <input id="conv-text" type="text" placeholder="Say something" />
-          <button id="conv-send" class="ghost">Send</button>
+        <div class="talk-box">
+          <div class="offer-row">
+            <span class="talk-label">Who</span>
+            <select id="conv-person-sel">${talkOptions}</select>
+          </div>
+          <div class="offer-row">
+            <input id="conv-person" type="number" min="0" value="${playerId}" hidden />
+            <input id="conv-text" type="text" placeholder="Say something" />
+            <button id="conv-send" class="ghost">Send</button>
+          </div>
         </div>
       </div>
       <div class="tab-section">
@@ -434,7 +545,7 @@ export class NationPanel {
           <input id="action-text" type="text" placeholder="work, study, rest..." />
           <button id="action-run" class="ghost">Run</button>
         </div>
-        <ul class="event-list">${history || '<li class="empty">No actions yet.</li>'}</ul>
+        <ul class="event-list action-history">${history || '<li class="empty">No actions yet.</li>'}</ul>
       </div>`;
   }
 
@@ -532,12 +643,19 @@ export class NationPanel {
 
     const convSend = this.body.querySelector<HTMLButtonElement>('#conv-send');
     const convPerson = this.body.querySelector<HTMLInputElement>('#conv-person');
+    const convSel = this.body.querySelector<HTMLSelectElement>('#conv-person-sel');
     const convText = this.body.querySelector<HTMLInputElement>('#conv-text');
     if (convSend && convPerson && convText) {
-      convSend.addEventListener('click', () => {
-        const id = Number(convPerson.value);
+      const send = () => {
+        const raw = convSel ? convSel.value : convPerson.value;
+        const id = Number(raw);
         if (Number.isFinite(id)) { this.sim.talkToPerson(id, convText.value); this.render(); }
+      };
+      convSend.addEventListener('click', send);
+      convText.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') { event.preventDefault(); send(); }
       });
+      convSel?.addEventListener('change', () => { convPerson.value = convSel.value; });
     }
 
     const actionRun = this.body.querySelector<HTMLButtonElement>('#action-run');

@@ -87,12 +87,21 @@ export function renderLife(root: HTMLElement, sim: Simulation): void {
           .sort((a, b) => b.support - a.support)
           .map(
             (p) =>
-              `<option value="${p.id}">${p.name} - ${Math.round(p.support * 100)}%</option>`
+              `<option value="${p.id}">${p.name} - ${Math.round(Math.min(0.96, Math.max(0, p.support)) * 100)}%</option>`
           )
           .join('')}
       </select>
       <button id="join-party-go" class="ghost">Join</button>
     </div>`;
+
+  const partyName = party ? party.name : 'No party';
+  const officeLabel = officeName(player.office);
+  const chips: string[] = [];
+  chips.push(`<span class="life-chip">${traitsOf(person)}</span>`);
+  chips.push(`<span class="life-chip">${ambitionOf(person)}</span>`);
+  if (party) chips.push(`<span class="life-chip gold">${partyName}</span>`);
+  if (officeLabel && officeLabel !== 'Private citizen')
+    chips.push(`<span class="life-chip gold">${officeLabel}</span>`);
 
   root.innerHTML = `
     <div class="panel-head">
@@ -100,19 +109,19 @@ export function renderLife(root: HTMLElement, sim: Simulation): void {
       <span class="muted">${sim.label()}</span>
     </div>
     <div class="life-body">
-      <div class="life-head">
-        <div class="life-name">${character.name}</div>
-        <div class="life-sub">${player.age} years old, ${character.occupation}</div>
-        <div class="life-sub">${city ? city.name : ''}, ${sim.world.countries[character.countryId].name}</div>
-        <div class="life-sub">Work: ${player.workplace ?? WORKPLACE[character.occupation] ?? 'a firm in town'}</div>
+      <div class="life-hero">
+        <div class="life-hero-name">${character.name}</div>
+        <div class="life-hero-sub">${player.age} years old, ${character.occupation}. ${city ? city.name : ''}, ${sim.world.countries[character.countryId].name}.</div>
+        <div class="life-hero-sub">Work: ${player.workplace ?? WORKPLACE[character.occupation] ?? 'a firm in town'}.</div>
+        <div class="life-chips">${chips.join('')}</div>
       </div>
       <div class="life-money">
-        <div><span class="muted">Balance</span><b>${fmtMoney(player.money)}</b></div>
-        <div><span class="muted">Wage</span><b>${fmtMoney(player.monthly)}</b></div>
-        <div><span class="muted">Household</span><b>${fmtMoney(sim.householdCost())}</b></div>
-        ${player.business > 0 ? `<div><span class="muted">Business</span><b>${fmtMoney(player.business)}</b></div>` : ''}
+        <div class="money-cell"><span class="muted">Balance</span><b>${fmtMoney(player.money)}</b></div>
+        <div class="money-cell"><span class="muted">Wage</span><b>${fmtMoney(player.monthly)}</b></div>
+        <div class="money-cell"><span class="muted">Household</span><b>${fmtMoney(sim.householdCost())}</b></div>
+        ${player.business > 0 ? `<div class="money-cell wide"><span class="muted">Business</span><b>${fmtMoney(player.business)}</b></div>` : ''}
       </div>
-      ${meter('Skill', player.skill)}
+      <div class="life-sep">${meter('Skill', player.skill)}</div>
       ${meter('Standing', player.reputation)}
       ${meter('Wellbeing', player.wellbeing)}
       ${meter('Stress', player.stress, true)}
@@ -122,7 +131,7 @@ export function renderLife(root: HTMLElement, sim: Simulation): void {
         <div><span class="muted">Nature</span><em>${traitsOf(person)}</em></div>
         <div><span class="muted">Ambition</span><em>${ambitionOf(person)}</em></div>
       </div>
-      ${partyPicker}
+      ${party ? '' : partyPicker}
       <div class="life-actions">
         ${actions
           .map(

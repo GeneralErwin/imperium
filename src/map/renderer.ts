@@ -21,12 +21,14 @@ export interface FrameStats {
   ms: number;
 }
 
-// An old atlas: cream sea, dusty country tints, sepia ink.
-const SEA_TOP = '#c9c2ac';
-const SEA_BOTTOM = '#b5ad96';
-const SEA_SHADOW = 'rgba(74,58,32,0.22)';
-const COAST_INK = 'rgba(58,47,32,0.85)';
+// An old atlas: deep teal sea, warm land, dusty country tints, sepia ink.
+// The sea carries the scene now, so the land reads against it at world zoom.
+const SEA_TOP = '#35555e';
+const SEA_BOTTOM = '#22383f';
+const SEA_SHADOW = 'rgba(28,44,48,0.5)';
+const COAST_INK = 'rgba(46,36,22,0.9)';
 const HALO = 'rgba(243,236,219,0.65)';
+const SEA_EDGE = 'rgba(141,176,165,0.5)';
 
 function hexToRgb(hex: string): [number, number, number] {
   const v = parseInt(hex.slice(1), 16);
@@ -302,13 +304,18 @@ export class MapRenderer {
       ctx.shadowColor = SEA_SHADOW;
       ctx.shadowBlur = 12;
       ctx.shadowOffsetY = 4;
-      ctx.fillStyle = '#bdb49c';
+      ctx.fillStyle = '#c7b995';
       ctx.fill(this.landPath, 'evenodd');
       ctx.restore();
     } else {
-      ctx.fillStyle = '#bdb49c';
+      ctx.fillStyle = '#c7b995';
       ctx.fill(this.landPath, 'evenodd');
     }
+    // pale shoreline glow so the coast lifts off the deep sea
+    ctx.strokeStyle = SEA_EDGE;
+    ctx.lineWidth = 2.2 / s;
+    ctx.lineJoin = 'round';
+    ctx.stroke(this.landPath);
 
     // countries carry the political colour, provinces add the tonal step
     for (const c of visibleCountries) {
@@ -381,7 +388,7 @@ export class MapRenderer {
     // province borders fade out when the whole world is on screen
     if (s > 0.35) {
       ctx.lineWidth = 0.7 / s;
-      ctx.strokeStyle = 'rgba(70,58,38,0.28)';
+      ctx.strokeStyle = 'rgba(70,58,38,0.36)';
       ctx.stroke(this.provinceBorderPath);
     }
 
@@ -490,7 +497,11 @@ export class MapRenderer {
       const text = sea.name.toUpperCase();
       const w = ctx.measureText(text).width;
       if (!free(sx - w / 2, sy - size, w, size * 2)) continue;
-      ctx.fillStyle = 'rgba(72,86,76,0.34)';
+      ctx.strokeStyle = 'rgba(19,32,36,0.45)';
+      ctx.lineWidth = 2.5;
+      ctx.lineJoin = 'round';
+      ctx.strokeText(text, sx, sy);
+      ctx.fillStyle = 'rgba(174,205,192,0.85)';
       ctx.fillText(text, sx, sy);
     }
   }
@@ -523,7 +534,7 @@ export class MapRenderer {
       ctx.lineWidth = 3;
       ctx.lineJoin = 'round';
       ctx.strokeText(text, sx, sy);
-      ctx.fillStyle = 'rgba(52,42,28,0.82)';
+      ctx.fillStyle = 'rgba(42,32,20,0.92)';
       ctx.fillText(text, sx, sy);
       labelStyle.letterSpacing = '0px';
     }
@@ -596,7 +607,7 @@ export class MapRenderer {
         ctx.strokeStyle = HALO;
         ctx.lineWidth = 2.2;
         ctx.strokeText(c.name, sx + dx, sy);
-        ctx.fillStyle = c.capital ? 'rgba(48,38,24,0.92)' : 'rgba(64,54,40,0.8)';
+        ctx.fillStyle = c.capital ? 'rgba(42,32,20,0.95)' : 'rgba(56,44,28,0.88)';
         ctx.fillText(c.name, sx + dx, sy);
       }
     }
