@@ -1172,3 +1172,37 @@ button.link:hover {
   }
 }
 
+
+/* --- the Mexican lands offer -------------------------------------------- */
+
+.offer-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.offer-row input {
+  width: 58px;
+  background: #171209;
+  color: var(--text);
+  border: 1px solid var(--gold-dim);
+  border-radius: 1px;
+  padding: 4px 5px;
+  font-family: var(--serif);
+  font-size: 11px;
+  outline: none;
+}
+
+.offer-row input:focus {
+  border-color: rgba(201, 169, 97, 0.6);
+}
+
+.offer-row .muted {
+  flex: 1;
+  font-size: 9px;
+}
+
+.offer-row button {
+  padding: 4px 8px;
+}

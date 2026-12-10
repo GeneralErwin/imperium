@@ -14,6 +14,14 @@ import {
   stepParties
 } from './politics';
 import { clamp, Rng } from './rng';
+import {
+  applyTerritory,
+  buyCession,
+  cessionLeft,
+  declareWarOnMexico,
+  scenarioWarActive,
+  stepScenario
+} from './scenario';
 import { createState } from './setup';
 import { stepWorld, warOf } from './worldsim';
 
@@ -29,7 +37,9 @@ export type ActionKind =
   | 'business'
   | 'invest'
   | 'rally'
-  | 'lead';
+  | 'lead'
+  | 'purchase'
+  | 'war';
 
 export interface ActionInfo {
   kind: ActionKind;
@@ -54,6 +64,11 @@ const ACTIONS: { kind: ActionKind; label: string; hint: string }[] = [
   { kind: 'lead', label: 'Lead the party', hint: 'Take the empty chair' }
 ];
 
+const SCENARIO_ACTIONS: { kind: ActionKind; label: string; hint: string }[] = [
+  { kind: 'purchase', label: 'Buy the Mexican lands', hint: 'A treaty and a payment' },
+  { kind: 'war', label: 'Declare war on Mexico', hint: 'Congress and the army' }
+];
+
 const SAVE_KEY = 'imperium.save.v1';
 
 function indexByCountry(world: World): number[][] {
@@ -69,17 +84,24 @@ export class Simulation {
   state: GameState;
   private rng: Rng;
   private peopleByCountry: number[][];
+  readonly startYear: number;
   onTick: (() => void) | null = null;
+  onTerritoryChange: (() => void) | null = null;
 
-  constructor(world: World, seed = 20260101) {
+  constructor(world: World, seed?: number) {
     this.world = world;
     this.state = createState(world, seed);
-    this.rng = new Rng(seed ^ 0x5bf03635);
+    this.rng = new Rng((seed ?? this.state.seed) ^ 0x5bf03635);
     this.peopleByCountry = indexByCountry(world);
+    this.startYear = world.scenario?.startYear ?? 2026;
   }
 
   get dateLabel(): string {
-    return monthLabel(this.state.month);
+    return this.label();
+  }
+
+  label(month = this.state.month): string {
+    return monthLabel(month, this.startYear);
   }
 
   playerCountry(): CountrySim {
@@ -129,6 +151,12 @@ export class Simulation {
     for (const event of stepWorld(s, this.world, this.rng)) {
       this.log(event.kind, event.text, event.countryId);
     }
+
+    const scenarioEvents = stepScenario(s, this.world, this.rng);
+    for (const event of scenarioEvents) {
+      this.log(event.kind, event.text, event.countryId);
+    }
+    if (scenarioEvents.length) this.onTerritoryChange?.();
 
     for (const event of stepPeople(s, this.world, this.peopleByCountry, this.rng)) {
       if (event.countryId === home || s.majors.includes(event.countryId)) {
@@ -188,7 +216,8 @@ export class Simulation {
   // ------------------------------------------------------------ the player
 
   actionInfo(): ActionInfo[] {
-    return ACTIONS.map((action) => {
+    const list = this.world.scenario ? [...SCENARIO_ACTIONS, ...ACTIONS] : ACTIONS;
+    return list.map((action) => {
       const state = this.actionState(action.kind);
       return { ...action, available: state.available, reason: state.reason };
     });
@@ -237,6 +266,22 @@ export class Simulation {
         }
         return { available: true, reason: '' };
       }
+      case 'purchase': {
+        if (!this.world.scenario) return { available: false, reason: 'No such treaty here' };
+        if (player.office === 'none') return { available: false, reason: 'Needs a seat in Congress' };
+        if (!cessionLeft(this.world, s).length) return { available: false, reason: 'The land is American already' };
+        if (country.treasury < this.world.scenario.offer) {
+          return { available: false, reason: 'The treasury is short' };
+        }
+        return { available: true, reason: '' };
+      }
+      case 'war': {
+        if (!this.world.scenario) return { available: false, reason: 'No such war here' };
+        if (player.office === 'none') return { available: false, reason: 'Needs a seat in Congress' };
+        if (!cessionLeft(this.world, s).length) return { available: false, reason: 'Nothing left to fight over' };
+        if (scenarioWarActive(s, this.world)) return { available: false, reason: 'Already at war with Mexico' };
+        return { available: true, reason: '' };
+      }
       default:
         return { available: true, reason: '' };
     }
@@ -252,6 +297,7 @@ export class Simulation {
     const country = s.countries[character.countryId];
     const party = this.playerParty();
     let message = '';
+    let logKind: 'personal' | 'nation' | 'world' = 'personal';
 
     switch (kind) {
       case 'work':
@@ -343,6 +389,19 @@ export class Simulation {
           message = `You speak to a crowd of party supporters in ${this.world.countries[country.id].name}.`;
         }
         break;
+      case 'purchase': {
+        const result = buyCession(s, this.world, this.rng);
+        message = result.text;
+        logKind = 'world';
+        if (result.ok) this.onTerritoryChange?.();
+        break;
+      }
+      case 'war': {
+        const result = declareWarOnMexico(s, this.world, this.rng);
+        message = result.text;
+        logKind = 'world';
+        break;
+      }
       case 'lead':
         if (party) {
           party.leaderId = player.characterId;
@@ -357,9 +416,25 @@ export class Simulation {
 
     player.actionMonth = s.month;
     player.lastAction = kind;
-    if (message) this.log('personal', message, country.id);
+    if (message) this.log(logKind, message, country.id);
     this.onTick?.();
     return message || 'Nothing comes of it.';
+  }
+
+  /** Send a specific price for the Mexican lands. One offer a month. */
+  sendOffer(amount: number): string {
+    const s = this.state;
+    const player = s.player;
+    if (!this.world.scenario) return 'There is nobody to offer money to.';
+    if (player.office === 'none') return 'Only a member of Congress can send the offer.';
+    if (player.actionMonth === s.month) return 'You have already acted this month.';
+    const result = buyCession(s, this.world, this.rng, amount);
+    player.actionMonth = s.month;
+    player.lastAction = 'offer';
+    this.log(result.ok ? 'world' : 'nation', result.text, this.playerCountry().id);
+    if (result.ok) this.onTerritoryChange?.();
+    this.onTick?.();
+    return result.text;
   }
 
   joinParty(partyId: number): string {
@@ -419,7 +494,9 @@ export class Simulation {
     }
     this.state = state;
     this.rng = new Rng(state.seed ^ 0x5bf03635 ^ state.month * 7919);
+    applyTerritory(state, this.world);
     syncFriends(this.state, this.world);
+    this.onTerritoryChange?.();
     this.onTick?.();
     return true;
   }

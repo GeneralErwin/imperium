@@ -1,8 +1,9 @@
 // The nation panel: your country, its politics, the wider world, the chronicle
 // of what happened, and the list of countries.
 
-import { fmtMoney, fmtPercent, monthLabel, regimeName, shortMonth, type CountrySim } from '../game/model';
+import { fmtMoney, fmtPercent, regimeName, shortMonth, type CountrySim } from '../game/model';
 import type { Simulation } from '../game/sim';
+import { cessionLeft, cessionNames, scenarioWarActive } from '../game/scenario';
 import { relationBetween, warOf } from '../game/worldsim';
 import { formatNumber } from '../world/data';
 import { fillLegend } from './hud';
@@ -67,6 +68,7 @@ export class NationPanel {
     const debtShare = c.debt / Math.max(1, c.gdp);
     const war = warOf(this.sim.state, c.id);
     return `
+      ${this.mexicanLands(c)}
       <div class="tab-section">
         ${row('Population', formatNumber(definition.pop))}
         ${row('Economy', fmtMoney(c.gdp))}
@@ -87,6 +89,36 @@ export class NationPanel {
         ${row('Army morale', fmtPercent(c.morale, 0))}
         ${row('Defence share', fmtPercent(c.militaryShare))}
         ${row('At war', war ? this.sim.world.countries[war.a === c.id ? war.b : war.a].name : 'No')}
+      </div>`;
+  }
+
+  private mexicanLands(c: CountrySim): string {
+    const meta = this.sim.world.scenario;
+    if (!meta) return '';
+    const left = cessionLeft(this.sim.world, this.sim.state);
+    const names = cessionNames(this.sim.world);
+    const atWar = scenarioWarActive(this.sim.state, this.sim.world);
+    const status = left.length
+      ? `${left.length} of ${names.length} regions still fly the Mexican flag.`
+      : 'All of it is American now.';
+    return `
+      <div class="tab-section">
+        <h3 class="tab-title">The Mexican lands</h3>
+        <p class="tab-note">${names.join(', ')}. ${status}</p>
+        ${left.length ? row('Asking price', fmtMoney(meta.offer)) : ''}
+        ${row('Treasury', fmtMoney(c.treasury))}
+        ${row('At war with Mexico', atWar ? 'Yes' : 'No')}
+        ${
+          left.length
+            ? `<div class="offer-row">
+                 <input id="offer-amount" type="number" min="1" max="500" step="1" value="${Math.round(
+                   meta.offer / 1e6
+                 )}" />
+                 <span class="muted">million dollars</span>
+                 <button id="send-offer" class="ghost">Send</button>
+               </div>`
+            : ''
+        }
       </div>`;
   }
 
@@ -151,7 +183,9 @@ export class NationPanel {
         ${row('Seats', `${ruling.seats} of ${c.seatsTotal}`)}
         ${row(
           'Next election',
-          monthsToElection >= 0 ? `${monthLabel(state.month + monthsToElection)} (in ${monthsToElection} months)` : 'None'
+          monthsToElection >= 0
+            ? `${this.sim.label(state.month + monthsToElection)} (in ${monthsToElection} months)`
+            : 'None'
         )}
       </div>
       <div class="tab-section">
@@ -232,7 +266,7 @@ export class NationPanel {
       ? events
           .map(
             (e) =>
-              `<li class="log-${e.kind}"><span class="log-when">${shortMonth(e.month)}</span><span>${e.text}</span></li>`
+              `<li class="log-${e.kind}"><span class="log-when">${shortMonth(e.month, this.sim.startYear)}</span><span>${e.text}</span></li>`
           )
           .join('')
       : '<li class="empty">Nothing has happened yet.</li>';
@@ -261,6 +295,17 @@ export class NationPanel {
   }
 
   private wire(): void {
+    const offer = this.body.querySelector<HTMLButtonElement>('#send-offer');
+    const amount = this.body.querySelector<HTMLInputElement>('#offer-amount');
+    if (offer && amount) {
+      offer.addEventListener('click', () => {
+        const millions = Number(amount.value);
+        if (Number.isFinite(millions) && millions > 0) {
+          this.sim.sendOffer(Math.round(millions * 1_000_000));
+        }
+      });
+    }
+
     this.body.querySelectorAll<HTMLButtonElement>('[data-log]').forEach((button) => {
       button.addEventListener('click', () => {
         this.filter = (button.getAttribute('data-log') ?? 'all') as LogFilter;

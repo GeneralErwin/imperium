@@ -181,16 +181,19 @@ export interface GameState {
   nextBillId: number;
   nextMovementId: number;
   nextWarId: number;
+  /** Province id to country id, kept when land changes hands. */
+  territory?: Record<number, number>;
+  lastWar?: { a: number; b: number; winner: number; loser: number; month: number };
 }
 
-export function monthLabel(month: number): string {
-  const year = START_YEAR + Math.floor(month / 12);
+export function monthLabel(month: number, startYear = START_YEAR): string {
+  const year = startYear + Math.floor(month / 12);
   const name = MONTHS[((month % 12) + 12) % 12];
   return `${name} ${year}`;
 }
 
-export function shortMonth(month: number): string {
-  return `${MONTHS[((month % 12) + 12) % 12].slice(0, 3)} ${START_YEAR + Math.floor(month / 12)}`;
+export function shortMonth(month: number, startYear = START_YEAR): string {
+  return `${MONTHS[((month % 12) + 12) % 12].slice(0, 3)} ${startYear + Math.floor(month / 12)}`;
 }
 
 export const OCCUPATION_PAY: Record<string, number> = {

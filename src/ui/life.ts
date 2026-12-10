@@ -1,7 +1,7 @@
 // The player's own panel: money, health, standing, party and the monthly action.
 
 import { cityById } from '../world/data';
-import { fmtMoney, monthLabel, officeName, type PersonSim } from '../game/model';
+import { fmtMoney, officeName, type PersonSim } from '../game/model';
 import type { ActionKind, Simulation } from '../game/sim';
 
 function meter(label: string, value: number, inverted = false): string {
@@ -56,7 +56,7 @@ export function renderLife(root: HTMLElement, sim: Simulation): void {
   root.innerHTML = `
     <div class="panel-head">
       <h2>Your life</h2>
-      <span class="muted">${monthLabel(state.month)}</span>
+      <span class="muted">${sim.label()}</span>
     </div>
     <div class="life-body">
       <div class="life-head">

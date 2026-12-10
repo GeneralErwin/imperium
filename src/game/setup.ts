@@ -77,6 +77,61 @@ const ROYALIST: PartyTemplate = {
   factions: ['Court Circle', 'Country Gentry']
 };
 
+const SCENARIO_PARTIES: Record<number, PartyTemplate[]> = {
+  0: [
+    {
+      noun: 'Democratic Party',
+      econ: 12,
+      social: 32,
+      color: '#4c6b8a',
+      weight: 0.44,
+      factions: ['Young America', 'Old Guard']
+    },
+    {
+      noun: 'Whig Party',
+      econ: 34,
+      social: 8,
+      color: '#b08a4a',
+      weight: 0.4,
+      factions: ['Conscience Whigs', 'Cotton Whigs']
+    },
+    {
+      noun: 'Liberty Party',
+      econ: -8,
+      social: -62,
+      color: '#5d7a55',
+      weight: 0.1,
+      factions: ['Abolitionists', 'Free Soilers']
+    },
+    {
+      noun: 'Native American Party',
+      econ: 20,
+      social: 44,
+      color: '#7a6b5a',
+      weight: 0.06,
+      factions: ['Lodges', 'Moderates']
+    }
+  ],
+  1: [
+    {
+      noun: 'Liberal Party',
+      econ: -6,
+      social: -35,
+      color: '#8a5a4a',
+      weight: 0.52,
+      factions: ['Federalists', 'Radicals']
+    },
+    {
+      noun: 'Conservative Party',
+      econ: 30,
+      social: 46,
+      color: '#6b7a5a',
+      weight: 0.48,
+      factions: ['Church Party', 'Centralists']
+    }
+  ]
+};
+
 const ONE_PARTY: PartyTemplate = {
   noun: 'National Unity Party',
   econ: 10,
@@ -89,6 +144,7 @@ const ONE_PARTY: PartyTemplate = {
 // A few real economies, so the big countries do not get silly numbers.
 const GDP_PER_HEAD: Record<string, number> = {
   'United States of America': 65000,
+  'United States': 65000,
   China: 10200,
   India: 2100,
   Japan: 40200,
@@ -152,8 +208,11 @@ function pickLeader(
   return id;
 }
 
-export function createState(world: World, seed = 20260101): GameState {
-  const rng = new Rng(seed);
+export function createState(world: World, seed?: number): GameState {
+  const scenario = world.scenario ?? null;
+  const stateSeed =
+    seed ?? (scenario ? scenario.startYear * 10000 + (scenario.startMonth + 1) * 100 : 20260101);
+  const rng = new Rng(stateSeed);
 
   const people: PersonSim[] = world.characters.map((c) => {
     const sociability = clamp(rng.gauss() * 0.22 + 0.5, 0.05, 0.95);
@@ -186,9 +245,13 @@ export function createState(world: World, seed = 20260101): GameState {
   const wealthOf = (id: number) => world.characters[id]?.wealth ?? 0;
 
   for (const country of world.countries) {
-    const regime = regimeFor(country, rng);
-    const gdp = country.pop * perHead(country, rng);
-    const seatTotal = Math.round(clamp(90 + Math.sqrt(country.pop) / 55, 100, 640));
+    const regime = scenario ? 'republic' : regimeFor(country, rng);
+    const gdp = country.pop * perHead(country, rng) * (scenario?.economyScale ?? 1);
+    const seatTotal = scenario
+      ? country.id === scenario.buyer
+        ? 227
+        : 100
+      : Math.round(clamp(90 + Math.sqrt(country.pop) / 55, 100, 640));
     const seats = { total: seatTotal };
 
     const local = world.characters
@@ -196,8 +259,14 @@ export function createState(world: World, seed = 20260101): GameState {
       .map((c) => c.id);
 
     const headId = local.length ? pickLeader(local, headUsed, rng, wealthOf) : -1;
-    const templateList =
-      regime === 'one-party' ? [ONE_PARTY] : regime === 'monarchy' ? [...TEMPLATES, ROYALIST] : TEMPLATES;
+    const scenarioParties = scenario ? SCENARIO_PARTIES[country.id] : undefined;
+    const templateList = scenarioParties
+      ? scenarioParties
+      : regime === 'one-party'
+        ? [ONE_PARTY]
+        : regime === 'monarchy'
+          ? [...TEMPLATES, ROYALIST]
+          : TEMPLATES;
 
     const raw = templateList.map((t) => t.weight * (0.6 + rng.next() * 0.8));
     const total = raw.reduce((a, b) => a + b, 0);
@@ -211,8 +280,9 @@ export function createState(world: World, seed = 20260101): GameState {
         { name: t.factions[0], econ: t.econ - 18, social: t.social - 12, weight: 0.5 + rng.next() * 0.3 },
         { name: t.factions[1], econ: t.econ + 18, social: t.social + 12, weight: 0.3 + rng.next() * 0.3 }
       ];
-      const partyName =
-        country.adjective && country.adjective !== country.name
+      const partyName = scenarioParties
+        ? t.noun
+        : country.adjective && country.adjective !== country.name
           ? `${country.adjective} ${t.noun}`
           : `${t.noun} of ${country.name}`;
       parties.push({
@@ -259,7 +329,13 @@ export function createState(world: World, seed = 20260101): GameState {
       parties: ids,
       ruling,
       seatsTotal: seats.total,
-      nextElection: hasElections(regime) ? rng.int(6, 54) : -1,
+      nextElection: scenario
+        ? country.id === scenario.buyer
+          ? 34
+          : rng.int(6, 26)
+        : hasElections(regime)
+          ? rng.int(6, 54)
+          : -1,
       lastElection: -1,
       headId,
       movements: []
@@ -267,8 +343,10 @@ export function createState(world: World, seed = 20260101): GameState {
   }
 
   // Early elections for a handful of countries, so the first years have news.
-  for (const c of countries) {
-    if (c.nextElection > 30 && rng.chance(0.25)) c.nextElection = rng.int(3, 30);
+  if (!scenario) {
+    for (const c of countries) {
+      if (c.nextElection > 30 && rng.chance(0.25)) c.nextElection = rng.int(3, 30);
+    }
   }
 
   // People's income comes from their country's wage level.
@@ -326,6 +404,11 @@ export function createState(world: World, seed = 20260101): GameState {
     relations[key] = Math.round(-55 - rng.next() * 30);
   }
 
+  if (scenario) {
+    // The border of Texas is already in dispute.
+    relations[`${scenario.buyer}:${scenario.seller}`] = -42;
+  }
+
   const bills: Bill[] = [];
   const movements: Movement[] = [];
   const wars: War[] = [];
@@ -333,7 +416,7 @@ export function createState(world: World, seed = 20260101): GameState {
   const playerCountry = countries[playerCharacter.countryId];
   const player = {
     characterId: playerCharacter.id,
-    money: Math.round(2200 + rng.next() * 1800),
+    money: Math.round((2200 + rng.next() * 1800) * (scenario?.moneyScale ?? 1)),
     monthly: Math.round(playerCountry.wages * occupationPay(playerCharacter.occupation)),
     skill: 42,
     reputation: 12,
@@ -349,12 +432,21 @@ export function createState(world: World, seed = 20260101): GameState {
     lastAction: '',
     age: playerCharacter.age
   };
-  player.monthly = Math.max(180, player.monthly);
+  player.monthly = Math.max(scenario ? 6 : 180, player.monthly);
+
+  const opening: string[] = [
+    `You are ${playerCharacter.name}, ${playerCharacter.occupation}, living in your home town.`
+  ];
+  if (scenario) {
+    opening.push(
+      'It is 1846. The United States and Mexico both claim the land west of Texas. Congress is in session.'
+    );
+  }
 
   return {
     version: 2,
-    seed,
-    month: 0,
+    seed: stateSeed,
+    month: scenario?.startMonth ?? 0,
     people,
     countries,
     parties,
@@ -363,14 +455,12 @@ export function createState(world: World, seed = 20260101): GameState {
     wars,
     relations,
     treaties: [],
-    log: [
-      {
-        month: 0,
-        kind: 'personal',
-        text: `You are ${playerCharacter.name}, ${playerCharacter.occupation}, living in your home town.`,
-        countryId: playerCharacter.countryId
-      }
-    ],
+    log: opening.map((text) => ({
+      month: scenario?.startMonth ?? 0,
+      kind: 'personal' as const,
+      text,
+      countryId: playerCharacter.countryId
+    })),
     player,
     friendIds,
     notableIds: [...notableIds],

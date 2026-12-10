@@ -175,6 +175,20 @@ export class MapRenderer {
     }
   }
 
+  /** Rebuild paths after land changes hands. */
+  refresh(): void {
+    this.provincePaths.clear();
+    this.provinceFills.clear();
+    this.countryPaths.clear();
+    this.countryBoxes.clear();
+    this.provinceBorderPath = new Path2D();
+    this.countryBorderPath = new Path2D();
+    this.lakePath = new Path2D();
+    this.landPath = new Path2D();
+    this.regionShapes = [];
+    this.buildGeometry();
+  }
+
   private makeGrain(): CanvasPattern | null {
     const size = 96;
     const tile = document.createElement('canvas');
@@ -621,7 +635,7 @@ export class MapRenderer {
       }
       for (const b of buckets.values()) {
         drawn++;
-        const r = Math.min(8, 2 + Math.sqrt(b.n) * 1.2);
+        const r = Math.min(5.5, 1.6 + Math.sqrt(b.n) * 0.8);
         ctx.beginPath();
         ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
         ctx.fillStyle = b.friend ? 'rgba(150,98,34,0.55)' : 'rgba(60,52,38,0.3)';

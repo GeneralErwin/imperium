@@ -25,7 +25,7 @@ const CAUSES = [
   'a disputed election in a border town'
 ];
 
-export function startWar(state: GameState, world: World, a: number, b: number, rng: Rng): SimEvent {
+export function startWar(state: GameState, world: World, a: number, b: number, rng: Rng, cause?: string): SimEvent {
   const war = {
     id: state.nextWarId++,
     a,
@@ -33,7 +33,7 @@ export function startWar(state: GameState, world: World, a: number, b: number, r
     months: 0,
     aMorale: state.countries[a].morale,
     bMorale: state.countries[b].morale,
-    cause: rng.pick(CAUSES),
+    cause: cause ?? rng.pick(CAUSES),
     dead: 0
   };
   state.wars.push(war);
@@ -139,6 +139,7 @@ export function stepWorld(state: GameState, world: World, rng: Rng): SimEvent[] 
       lc.stability = clamp(lc.stability - 0.05, 0.02, 0.99);
       wc.legitimacy = clamp(wc.legitimacy + 0.04, 0.02, 0.99);
       state.relations[pairKey(war.a, war.b)] = -60;
+      state.lastWar = { a: war.a, b: war.b, winner, loser, month: state.month };
       events.push({
         kind: 'world',
         text: `${world.countries[war.a].name} and ${world.countries[war.b].name} sign a ceasefire. ${

@@ -74,6 +74,18 @@ export interface Region {
   loops: number[][];
 }
 
+export interface ScenarioMeta {
+  id: string;
+  startYear: number;
+  startMonth: number;
+  cession: number[];
+  offer: number;
+  buyer: number;
+  seller: number;
+  economyScale: number;
+  moneyScale: number;
+}
+
 export interface World {
   version: number;
   source?: string;
@@ -92,4 +104,5 @@ export interface World {
   regions: Region[];
   seas: SeaLabel[];
   landLoops: number[][];
+  scenario?: ScenarioMeta;
 }

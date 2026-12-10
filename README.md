@@ -247,6 +247,8 @@ the build sets that base path.
   Countries. Chronicle keeps the last fifty events.
 - Save and Load use browser storage. Export and Import write a small JSON file
   you can keep or move to another machine.
+- In the 1846 scenario the Realm tab has a price box. Type a sum in millions and
+  press Send to offer it to Mexico.
 - Where am I centres the map on your character.
 - The console has `imperium` for quick checks, for example
   `imperium.focusOnCharacter(12)` or `imperium.sim.doAction('work')`.
@@ -314,6 +316,35 @@ frame, with off screen provinces culled.
 Raw Natural Earth files are not committed. They live in `scripts/.cache` and the
 generator reads them from there.
 
+**The 1846 scenario**
+
+A second scenario throws away the rest of the world and keeps only the United
+States and Mexico, in March 1846. Canada, Europe and the other powers are not on
+the map at all. Alaska and Hawaii are left out too, because neither belonged to
+the United States yet.
+
+California, Nevada, Utah, Arizona and New Mexico start as Mexican land. The aim
+is to play the Mexican Cession from the inside: climb into Congress, then send
+Mexico a price for the land in the Realm tab, or vote for war and take it. Mexico
+can refuse a poor offer, and every refusal costs goodwill. If the war goes badly
+for Mexico, it gives up the land at the peace table. The provinces, their towns
+and their people then change flags, and the map redraws.
+
+The cast is new: 1,200 people with names and trades of the period. Congress has
+227 seats. The parties are the Democratic Party, the Whig Party, the Liberty Party
+and the Native American Party. The next election is in November 1848. Money is in
+1846 dollars, so a lawyer earns about $33 a month and the land costs millions.
+
+Open it in a browser with `?year=1845`, for example
+`http://127.0.0.1:5173/?year=1845`. Use `npm run dev:1845` to make it the default
+tab, or `npm run build:1845` to build the standalone app. The data comes from
+`scripts/scenario-1845.mjs`, which filters the main world, adds Washington and
+the old borders, and writes `src/world/world-1845.json`.
+
+The standalone desktop app is called Imperium 1845. It has its own window title,
+app id and version, and its own release workflow. Push a tag such as
+`usa-v0.1.0` to build its Windows and Linux installers.
+
 **Desktop**
 
 The desktop build is Tauri. It uses the system webview, so the app stays small and
@@ -335,7 +366,8 @@ npm run tauri build
 ## Project Status
 
 **Current status:** Playable first pass. The map, the monthly simulation, politics,
-the economy, war, diplomacy, people and your own life all run. The depth is still
+the economy, war, diplomacy, people and your own life all run. There is also a
+separate 1846 scenario with only the United States and Mexico. The depth is still
 shallow: numbers are tuned by hand and the picture is painted in broad strokes.
 
 ### Roadmap

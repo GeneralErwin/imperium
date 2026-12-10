@@ -16,7 +16,9 @@ const playerCharacter = world.characters[playerId];
 const canvas = $<HTMLCanvasElement>('map');
 const renderer = new MapRenderer(canvas, world);
 
-const cam: Camera = { x: playerCharacter.x, y: playerCharacter.y, zoom: 16 };
+const cam: Camera = world.scenario
+  ? { x: 1190, y: 610, zoom: 3 }
+  : { x: playerCharacter.x, y: playerCharacter.y, zoom: 16 };
 
 const state: {
   layer: Layer;
@@ -124,6 +126,10 @@ function refreshAll(): void {
 }
 
 sim.onTick = refreshAll;
+sim.onTerritoryChange = () => {
+  renderer.refresh();
+  refreshAll();
+};
 
 // layer radios
 for (const input of document.querySelectorAll<HTMLInputElement>('input[name="layer"]')) {

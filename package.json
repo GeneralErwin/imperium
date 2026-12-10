@@ -6,8 +6,10 @@
   "description": "Imperium: Mr. Minister. A living world where you are one person in it.",
   "scripts": {
     "dev": "vite",
+    "dev:1845": "vite --mode 1845",
     "build": "tsc --noEmit && vite build",
     "build:desktop": "tsc --noEmit && vite build --base /",
+    "build:1845": "tsc --noEmit && vite build --mode 1845 --base /",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "world": "node scripts/worldgen.mjs",
