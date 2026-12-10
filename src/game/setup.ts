@@ -235,6 +235,13 @@ export function createState(world: World, seed?: number): GameState {
       office: 'none',
       relations: [],
       lastDecision: '',
+      background: 'ordinary citizen',
+      birthplace: 'home town',
+      traits: [],
+      motivation: 'get by',
+      trust: 50,
+      resentment: 0,
+      inbox: [],
       memory: [],
       objectives: [],
       knowledge: []

@@ -78,10 +78,11 @@ export interface War {
 
 export type RelationKind = 'friend' | 'family' | 'colleague' | 'rival' | 'acquaintance';
 
-export interface Relation {
-  id: number;
-  affinity: number;
-  kind: RelationKind;
+export interface Relation {
+  id: number;
+  affinity: number;
+  kind: RelationKind;
+  history?: number[];
 }
 
 export interface PersonSim {
@@ -102,6 +103,13 @@ export interface PersonSim {
   office: Office;
     relations: Relation[];
   lastDecision: string;
+  background?: string;
+  birthplace?: string;
+  traits?: string[];
+  motivation?: string;
+  trust?: number;
+  resentment?: number;
+  inbox?: { from: number; text: string; month: number }[];
   memory?: string[];
   objectives?: string[];
   knowledge?: string[];

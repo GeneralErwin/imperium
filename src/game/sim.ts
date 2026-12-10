@@ -13,6 +13,7 @@ import { talkTo } from './conversation';
 import { stepMarket } from './market';
 import { stepOrganizations } from './organizations';
 import { stepDemographics } from './demographics';
+import { stepAutonomy } from './autonomy';
 import { hasElections, monthLabel, type CountrySim, type GameState, type Office } from './model';
 import { addRelation, stepPeople, stepPlayer, syncFriends, type SimEvent } from './people';
 import {
@@ -238,6 +239,7 @@ export class Simulation {
     for (const text of businessAI(s, this.rng)) this.log('world', text, home);
     for (const text of stepDiplomacy(s, this.rng)) this.log('world', text, home);
     for (const text of foreignPolicyAI(s, this.rng)) this.log('world', text, home);
+    for (const text of stepAutonomy(s, this.rng)) this.log('personal', text, home);
 
     recordHistory(s, { month: s.month, countryId: home, text: `Simulation advanced to month ${s.month}.` });
     publishNews(s, { month: s.month, countryId: home, headline: `Month ${s.month} passes.` });
@@ -245,6 +247,7 @@ export class Simulation {
     syncFriends(s, this.world);
     if (s.month % 12 === 0) this.saveLocal();
     this.mindDecide();
+    this.mindAutonomy();
     this.onTick?.();
   }
 
@@ -675,6 +678,26 @@ export class Simulation {
         this.log('nation', text, country.id);
         this.onNews?.();
       }
+    });
+  }
+
+  /** Notable people sometimes think with the model about their next move. */
+  private mindAutonomy(): void {
+    if (!mind.ready || !this.rng.chance(0.25)) return;
+    const s = this.state;
+    const notable = s.notableIds[Math.floor(this.rng.next() * s.notableIds.length)];
+    if (notable === undefined) return;
+    const character = this.world.characters[notable];
+    const person = s.people[notable];
+    if (!character || !person) return;
+    const system = `You are ${character.name}, a ${character.occupation}. Say one short sentence about what you will do this month.`;
+    const situation = `Ambition ${Math.round(person.ambition * 100)}, wellbeing ${Math.round(person.wellbeing)}.`;
+    void mind.ask(system, situation, 40).then((raw) => {
+      const line = cleanLine(raw, 140);
+      if (!line) return;
+      person.lastDecision = line;
+      this.log('nation', `${character.name}: ${line}`, character.countryId);
+      this.onNews?.();
     });
   }
 
