@@ -9,6 +9,9 @@ import { stepArmy, stepEconomy, stepSociety } from './economy';
 import { stepBusinesses, businessAI } from './business';
 import { stepDiplomacy, foreignPolicyAI } from './diplomacy';
 import { recordHistory, publishNews, remember, addObjective } from './memory';
+import { stepMarket } from './market';
+import { stepOrganizations } from './organizations';
+import { stepDemographics } from './demographics';
 import { hasElections, monthLabel, type CountrySim, type GameState, type Office } from './model';
 import { addRelation, stepPeople, stepPlayer, syncFriends, type SimEvent } from './people';
 import {
@@ -227,7 +230,10 @@ export class Simulation {
       this.log('personal', 'You are now head of government.', home);
     }
 
+    for (const country of s.countries) stepMarket(country, this.rng);
     for (const text of stepBusinesses(s, this.rng)) this.log('world', text, home);
+    for (const text of stepOrganizations(s)) this.log('world', text, home);
+    for (const text of stepDemographics(s, this.world, this.rng)) this.log('world', text, home);
     for (const text of businessAI(s, this.rng)) this.log('world', text, home);
     for (const text of stepDiplomacy(s, this.rng)) this.log('world', text, home);
     for (const text of foreignPolicyAI(s, this.rng)) this.log('world', text, home);
