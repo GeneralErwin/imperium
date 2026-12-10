@@ -2,6 +2,9 @@
 // people in it, then your own household.
 
 import type { World } from '../world/types';
+import { cityById } from '../world/data';
+import { cleanLine, mind } from './mind';
+import { meetingsFor, tierOf, workplacesFor } from './town';
 import { stepArmy, stepEconomy, stepSociety } from './economy';
 import { hasElections, monthLabel, type CountrySim, type GameState, type Office } from './model';
 import { addRelation, stepPeople, stepPlayer, syncFriends, type SimEvent } from './people';
@@ -74,7 +77,9 @@ export class Simulation {
   private peopleByCountry: number[][];
   readonly startYear: number;
   onTick: (() => void) | null = null;
+  onNews: (() => void) | null = null;
   onTerritoryChange: (() => void) | null = null;
+  private mindBusy = false;
 
   constructor(world: World, seed?: number) {
     this.world = world;
@@ -221,6 +226,7 @@ export class Simulation {
 
     syncFriends(s, this.world);
     if (s.month % 12 === 0) this.saveLocal();
+    this.mindDecide();
     this.onTick?.();
   }
 
@@ -452,6 +458,149 @@ export class Simulation {
     return message || 'Nothing comes of it.';
   }
 
+  /** Your town, its workplaces and this month's meetings. */
+  townInfo() {
+    const character = this.world.characters[this.state.player.characterId];
+    const city = cityById.get(character.cityId);
+    if (!city) return null;
+    const country = this.playerCountry();
+    return {
+      city,
+      tier: tierOf(city.pop),
+      workplaces: workplacesFor(city, country.wages),
+      meetings: meetingsFor(city, this.state.month)
+    };
+  }
+
+  /** Take a place at a workplace. The pay follows the job. */
+  takeJob(workplaceId: string): string {
+    const s = this.state;
+    const player = s.player;
+    const info = this.townInfo();
+    if (!info) return 'You have no town to work in.';
+    if (player.actionMonth === s.month) return 'You have already acted this month.';
+    const job = info.workplaces.find((w) => w.id === workplaceId);
+    if (!job) return 'That workplace has closed.';
+    const character = this.world.characters[player.characterId];
+    character.occupation = job.job;
+    player.workplace = job.name;
+    player.workplaceId = job.id;
+    const base = Math.max(1, Math.round(s.countries[character.countryId].wages));
+    player.wageBonus = clamp(job.wage / base - 1, -0.4, 0.4);
+    player.actionMonth = s.month;
+    player.lastAction = 'job';
+    player.stress = clamp(player.stress + 2, 0, 99);
+    this.log('personal', `You take a place at ${job.name} as a ${job.job}.`, character.countryId);
+    this.onTick?.();
+    return `You take a place at ${job.name}.`;
+  }
+
+  /** Attend a meeting in your town: new faces, a little standing. */
+  attendMeeting(meetingId: string): string {
+    const s = this.state;
+    const player = s.player;
+    const info = this.townInfo();
+    if (!info) return 'There is no meeting here.';
+    if (player.meetingMonth === s.month) return 'You have been to a meeting this month.';
+    const meeting = info.meetings.find((m) => m.id === meetingId);
+    if (!meeting) return 'That meeting was last week.';
+    const character = this.world.characters[player.characterId];
+    const neighbours = this.world.characters.filter(
+      (c) => c.cityId === character.cityId && c.id !== character.id
+    );
+    const met: string[] = [];
+    for (let i = 0; i < 2 && neighbours.length; i++) {
+      const other = this.rng.pick(neighbours);
+      if (met.includes(other.name)) continue;
+      met.push(other.name);
+      addRelation(s.people[player.characterId], other.id, 'acquaintance', 44);
+      addRelation(s.people[other.id], player.characterId, 'acquaintance', 38);
+    }
+    player.meetingMonth = s.month;
+    player.reputation = clamp(player.reputation + 1.5, 0, 100);
+    player.stress = clamp(player.stress - 4, 0, 99);
+    syncFriends(s, this.world);
+    const text = `You go to the ${meeting.name.toLowerCase()} at ${meeting.place}${
+      met.length ? ` and fall into talk with ${met.join(' and ')}` : ''
+    }.`;
+    this.log('personal', text, character.countryId);
+    this.mindTalk(
+      character.id,
+      `You speak to a neighbour at the ${meeting.name.toLowerCase()}. ${meeting.about} Say one or two short sentences about the town.`,
+      55
+    );
+    this.onTick?.();
+    return text;
+  }
+
+  meetingDone(): boolean {
+    return this.state.player.meetingMonth === this.state.month;
+  }
+
+  private mindTalk(id: number, situation: string, maxTokens = 55): void {
+    if (!mind.ready) return;
+    const character = this.world.characters[id];
+    if (!character) return;
+    const person = this.state.people[id];
+    const country = this.world.countries[character.countryId];
+    const city = cityById.get(character.cityId);
+    const system = `You are ${character.name}, ${character.age} years old, a ${character.occupation} in ${
+      city?.name ?? 'a small town'
+    }, ${country.name}, in ${this.label()}. You are ${
+      person.ambition > 0.65 ? 'ambitious' : 'unhurried'
+    } and ${person.sociability > 0.6 ? 'sociable' : 'reserved'}. Speak like a real person of that time, plainly, in one or two short sentences. No quotation marks. Never mention being an AI.`;
+    void mind.ask(system, situation, maxTokens).then((raw) => {
+      const line = cleanLine(raw, 160);
+      if (!line) return;
+      this.log('personal', `${character.name}: ${line}`, character.countryId);
+      this.onNews?.();
+    });
+  }
+
+  /** The head of your country sometimes thinks with the model instead of the rules. */
+  private mindDecide(): void {
+    if (!mind.ready || this.mindBusy || !this.rng.chance(0.55)) return;
+    const country = this.playerCountry();
+    const head = this.state.people[country.headId];
+    const character = this.world.characters[country.headId];
+    if (!head || !character || head.office !== 'head') return;
+    this.mindBusy = true;
+    const countryName = this.world.countries[country.id].name;
+    const system = `You are ${character.name}, head of government of ${countryName} in ${this.label()}. Choose one action for this month: invest, crackdown, reform, or wait. Answer with one word only.`;
+    const situation = `Stability ${Math.round(country.stability * 100)}, unrest ${Math.round(
+      country.unrest * 100
+    )}, treasury ${Math.round(country.treasury / 1e6)} million, unemployment ${Math.round(
+      country.unemployment * 100
+    )} percent. What do you do?`;
+    void mind.ask(system, situation, 8).then((raw) => {
+      this.mindBusy = false;
+      const word = (raw ?? '').toLowerCase();
+      const stillHead = this.state.people[country.headId]?.office === 'head';
+      if (!stillHead) return;
+      let text = '';
+      if (word.includes('crack')) {
+        country.unrest = clamp(country.unrest - 0.03, 0, 1);
+        country.legitimacy = clamp(country.legitimacy - 0.02, 0.02, 0.99);
+        text = `${character.name} orders the police into the streets.`;
+      } else if (word.includes('reform')) {
+        country.welfare = clamp(country.welfare + 0.01, 0, 0.4);
+        country.unrest = clamp(country.unrest - 0.012, 0, 1);
+        country.treasury -= country.gdp * 0.002;
+        text = `${character.name} announces a modest reform and pays for it from the treasury.`;
+      } else if (word.includes('invest')) {
+        country.growthBase = clamp(country.growthBase + 0.0008, -0.02, 0.06);
+        text = `${character.name} puts public money into roads and works.`;
+      } else if (word.includes('wait')) {
+        country.legitimacy = clamp(country.legitimacy - 0.004, 0.02, 0.99);
+        text = `${character.name} lets the month pass without a move.`;
+      }
+      if (text) {
+        this.log('nation', text, country.id);
+        this.onNews?.();
+      }
+    });
+  }
+
   /** Visit someone you know. A month goes by. */
   visitPerson(id: number): string {
     const s = this.state;
@@ -471,6 +620,10 @@ export class Simulation {
     player.lastAction = 'visit';
     syncFriends(s, this.world);
     this.log('personal', `You spend an evening with ${character.name}.`, character.countryId);
+    this.mindTalk(
+      id,
+      `A friend, ${this.world.characters[s.player.characterId].name}, visits you at your workplace. Tell them one small thing about your life just now.`
+    );
     this.onTick?.();
     return `You spend an evening with ${character.name}.`;
   }
@@ -495,6 +648,10 @@ export class Simulation {
     player.lastAction = 'help';
     syncFriends(s, this.world);
     this.log('personal', `You help ${character.name} through a hard month.`, character.countryId);
+    this.mindTalk(
+      id,
+      `A friend, ${this.world.characters[s.player.characterId].name}, helps you through a hard month. Thank them in one or two short sentences and say what the help means to you.`
+    );
     this.onTick?.();
     return `You help ${character.name} through a hard month.`;
   }

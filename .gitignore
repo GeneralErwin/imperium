@@ -4,3 +4,4 @@ src-tauri/target/
 scripts/.cache/
 *.local
 .DS_Store
+*.gguf

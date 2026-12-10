@@ -104,7 +104,7 @@ export function renderLife(root: HTMLElement, sim: Simulation): void {
         <div class="life-name">${character.name}</div>
         <div class="life-sub">${player.age} years old, ${character.occupation}</div>
         <div class="life-sub">${city ? city.name : ''}, ${sim.world.countries[character.countryId].name}</div>
-        <div class="life-sub">Work: ${WORKPLACE[character.occupation] ?? 'a firm in town'}</div>
+        <div class="life-sub">Work: ${player.workplace ?? WORKPLACE[character.occupation] ?? 'a firm in town'}</div>
       </div>
       <div class="life-money">
         <div><span class="muted">Balance</span><b>${fmtMoney(player.money)}</b></div>

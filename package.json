@@ -20,5 +20,8 @@
     "@tauri-apps/cli": "^2.9.6",
     "typescript": "^7.0.2",
     "vite": "^8.4.2"
+  },
+  "dependencies": {
+    "@wllama/wllama": "^4.0.0"
   }
 }

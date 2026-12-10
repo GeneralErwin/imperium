@@ -148,6 +148,9 @@ export interface PlayerState {
   officeSince: number;
   business: number;
   wageBonus?: number;
+  workplace?: string;
+  workplaceId?: string;
+  meetingMonth?: number;
   campaign: number;
   candidate: boolean;
   actionMonth: number;

@@ -6,6 +6,7 @@ import { buildPersonList, selectionCard, selectionTitle } from './ui/hud';
 import { Simulation } from './game/sim';
 import { renderLife } from './ui/life';
 import { NationPanel } from './ui/nation';
+import { mind } from './game/mind';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -103,6 +104,12 @@ function flash(text: string): void {
   }, 2600);
 }
 
+// The minds start only after the player wakes them once. The choice is kept.
+const params = new URLSearchParams(location.search);
+if (params.get('minds') !== '0' && localStorage.getItem('imperium.mind.on') === '1') {
+  void mind.start();
+}
+
 const nation = new NationPanel($<HTMLElement>('nation-panel'), sim, {
   onCountry: (countryId) => {
     const capitalProvince = world.provinces.find((p) => p.countryId === countryId && p.capital);
@@ -134,6 +141,8 @@ function refreshAll(): void {
 }
 
 sim.onTick = refreshAll;
+sim.onNews = refreshAll;
+mind.subscribe(refreshAll);
 sim.onTerritoryChange = () => {
   renderer.refresh();
   refreshAll();
@@ -509,6 +518,7 @@ requestAnimationFrame(frame);
 (window as unknown as { imperium: unknown }).imperium = {
   world,
   sim,
+  mind,
   camera: cam,
   state,
   focusOnCharacter,

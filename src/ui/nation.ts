@@ -1,15 +1,16 @@
-// Your world, not the state's. The right panel is about the people you know,
-// the town you live in, your own journal, and the few public things you can
-// touch once you hold a seat.
+// Your world: the people you know, the town you live in, its workplaces and
+// meetings, your own journal, and the few public things a seat in Congress
+// puts in your hands. The country is context, not a control panel.
 
 import { fmtMoney, fmtPercent, regimeName, shortMonth, type CountrySim } from '../game/model';
 import type { Simulation } from '../game/sim';
 import { cessionLeft, cessionNames, scenarioWarActive } from '../game/scenario';
+import { mind, MODEL_FILE } from '../game/mind';
+import { tierName } from '../game/town';
 import { warOf } from '../game/worldsim';
 import { cityById, formatNumber } from '../world/data';
-import { fillLegend } from './hud';
 
-type Tab = 'circle' | 'town' | 'journal' | 'congress' | 'country';
+type Tab = 'people' | 'town' | 'meetings' | 'journal' | 'congress' | 'country';
 type LogFilter = 'life' | 'headlines';
 
 export interface PanelHandlers {
@@ -27,7 +28,7 @@ function bar(label: string, value: number, tone = ''): string {
 }
 
 export class NationPanel {
-  private tab: Tab = 'circle';
+  private tab: Tab = 'people';
   private filter: LogFilter = 'life';
   private title: HTMLElement;
   private tag: HTMLElement;
@@ -43,7 +44,7 @@ export class NationPanel {
     this.body = root.querySelector('#tab-body') as HTMLElement;
     root.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((button) => {
       button.addEventListener('click', () => {
-        this.tab = (button.getAttribute('data-tab') ?? 'circle') as Tab;
+        this.tab = (button.getAttribute('data-tab') ?? 'people') as Tab;
         this.syncTabs();
         this.render();
       });
@@ -62,36 +63,58 @@ export class NationPanel {
     const character = this.sim.world.characters[state.player.characterId];
     const city = cityById.get(character.cityId);
     this.title.textContent = 'Your world';
-    this.tag.textContent = city ? `${city.name}` : '';
+    this.tag.textContent = city ? city.name : '';
 
-    if (this.tab === 'circle') this.body.innerHTML = this.circle();
-    else if (this.tab === 'town') this.body.innerHTML = this.town();
-    else if (this.tab === 'journal') this.body.innerHTML = this.journal();
-    else if (this.tab === 'congress') this.body.innerHTML = this.congress();
-    else this.body.innerHTML = this.country(this.sim.playerCountry());
-
+    this.body.innerHTML = this.mindBar() + this.tabBody();
     this.wire();
   }
 
-  // ------------------------------------------------------------ your circle
+  private tabBody(): string {
+    if (this.tab === 'people') return this.people();
+    if (this.tab === 'town') return this.town();
+    if (this.tab === 'meetings') return this.meetings();
+    if (this.tab === 'journal') return this.journal();
+    if (this.tab === 'congress') return this.congress();
+    return this.country(this.sim.playerCountry());
+  }
 
-  private circle(): string {
-    const people = this.sim.relationsList();
-    if (!people.length) {
-      return `<div class="tab-section"><p class="tab-note">You know nobody here yet. Use Meet people at home or in town.</p></div>`;
+  // ------------------------------------------------------------ the minds
+
+  private mindBar(): string {
+    if (mind.state === 'loading') {
+      const pct = Math.round(mind.progress * 100);
+      return `<div class="mind-line"><span class="mind-dot loading"></span>${mind.message}<span class="mind-pct">${pct}%</span></div>`;
     }
-    const rows = people
+    if (mind.ready) {
+      return `<div class="mind-line"><span class="mind-dot on"></span>${mind.voices} local ${
+        mind.voices === 1 ? 'mind' : 'minds'
+      } awake, one per person as their turn comes.<button class="ghost tiny" id="mind-stop">Off</button></div>`;
+    }
+    if (mind.state === 'error') {
+      return `<div class="mind-line"><span class="mind-dot error"></span>${mind.message}<button class="ghost tiny" id="mind-start">Try again</button></div>`;
+    }
+    return `<div class="mind-line"><span class="mind-dot"></span>People live by the rules.<button class="ghost tiny" id="mind-start">Wake the local minds</button><button class="ghost tiny" id="mind-file">Model file</button></div>`;
+  }
+
+  // ------------------------------------------------------------ people
+
+  private people(): string {
+    const list = this.sim.relationsList();
+    if (!list.length) {
+      return `<div class="tab-section"><p class="tab-note">You know nobody here yet. Use Meet people at home or go to a meeting.</p></div>`;
+    }
+    const rows = list
       .map(
         (p) => `
         <li>
           <button class="circle-person" data-person="${p.id}">
             <span class="circle-head"><span class="circle-name">${p.name}</span><span class="circle-kind">${p.kind}</span></span>
-            <span class="circle-meta">${p.occupation}${p.office !== 'none' ? ' · ' + this.officeText(p.office) : ''}</span>
+            <span class="circle-meta">${p.occupation}${p.office !== 'none' ? ' - ' + this.officeText(p.office) : ''}</span>
             <span class="meter-bar circle-meter"><i style="width:${p.affinity}%"></i></span>
           </button>
           <span class="circle-actions">
-            <button class="ghost" data-visit="${p.id}">Visit</button>
-            <button class="ghost" data-help="${p.id}">Help</button>
+            <button class="ghost tiny" data-visit="${p.id}">Visit</button>
+            <button class="ghost tiny" data-help="${p.id}">Help</button>
           </span>
         </li>`
       )
@@ -112,15 +135,33 @@ export class NationPanel {
     return '';
   }
 
-  // ------------------------------------------------------------ your town
+  // ------------------------------------------------------------ town
 
   private town(): string {
     const state = this.sim.state;
-    const character = this.sim.world.characters[state.player.characterId];
-    const city = cityById.get(character.cityId);
-    const province = this.sim.world.provinces[character.provinceId];
-    const country = this.sim.world.countries[character.countryId];
-    if (!city) return '<div class="tab-section"><p class="tab-note">You have no town.</p></div>';
+    const info = this.sim.townInfo();
+    if (!info) return '<div class="tab-section"><p class="tab-note">You have no town.</p></div>';
+    const { city, tier, workplaces } = info;
+    const province = this.sim.world.provinces[this.sim.world.characters[state.player.characterId].provinceId];
+    const country = this.sim.world.countries[city.countryId];
+    const player = state.player;
+    const busy = player.actionMonth === state.month;
+
+    const jobs = workplaces
+      .map(
+        (w) => `
+        <li class="job">
+          <div class="job-main">
+            <span class="job-name">${w.name}</span>
+            <span class="job-line">${w.line}</span>
+            <span class="job-meta">${w.workers} hands - ${fmtMoney(w.wage)} a month - ${w.job}</span>
+          </div>
+          <button class="ghost tiny" data-job="${w.id}" ${
+            busy || player.workplaceId === w.id ? 'disabled' : ''
+          }>${player.workplaceId === w.id ? 'Your place' : 'Work here'}</button>
+        </li>`
+      )
+      .join('');
 
     const figures = this.sim
       .townFigures()
@@ -130,27 +171,63 @@ export class NationPanel {
       .join('');
 
     return `
+      <div class="town-head">
+        <div class="town-name">${city.name}</div>
+        <div class="town-sub">${tierName(tier)} in ${province?.name ?? '?'}, ${country?.name ?? '?'}</div>
+        <div class="town-sub">${formatNumber(Math.round(city.pop))} people</div>
+      </div>
       <div class="tab-section">
-        ${row('Town', city.name)}
-        ${row('Province', province?.name ?? '?')}
-        ${row('Country', country?.name ?? '?')}
-        ${row('People', formatNumber(Math.round(city.pop)))}
         ${row('Your household', `${fmtMoney(this.sim.householdCost())} a month`)}
+        ${row('Your workplace', player.workplace ?? 'none yet')}
+        ${row('Your wage', `${fmtMoney(player.monthly)} a month`)}
+      </div>
+      <div class="tab-section">
+        <h3 class="tab-title">Work in ${city.name}</h3>
+        <ul class="job-list">${jobs}</ul>
+        <p class="tab-note">A new place changes your trade and your pay. It costs the month.</p>
       </div>
       <div class="tab-section">
         <h3 class="tab-title">Faces in ${city.name}</h3>
         <ul class="town-list">${figures || '<li class="empty">Nobody of note.</li>'}</ul>
-        <p class="tab-note">The better off people of your own town. Click one to find them on the map.</p>
       </div>`;
   }
 
-  // ------------------------------------------------------------ your journal
+  // ------------------------------------------------------------ meetings
+
+  private meetings(): string {
+    const info = this.sim.townInfo();
+    if (!info) return '<div class="tab-section"><p class="tab-note">No meetings here.</p></div>';
+    const done = this.sim.meetingDone();
+    const rows = info.meetings
+      .map(
+        (m) => `
+        <li class="meeting">
+          <div class="meeting-main">
+            <span class="meeting-name">${m.name}</span>
+            <span class="meeting-place">${m.place} - about ${m.people} people</span>
+            <span class="meeting-about">${m.about}</span>
+          </div>
+          <button class="ghost tiny" data-meeting="${m.id}" ${done ? 'disabled' : ''}>Go</button>
+        </li>`
+      )
+      .join('');
+    return `
+      <div class="tab-section">
+        <h3 class="tab-title">This month in ${info.city.name}</h3>
+        <ul class="meeting-list">${rows}</ul>
+        <p class="tab-note">${
+          done ? 'You have been out once this month.' : 'One meeting a month. You meet neighbours and gain a little standing.'
+        }</p>
+      </div>`;
+  }
+
+  // ------------------------------------------------------------ journal
 
   private journal(): string {
     const state = this.sim.state;
     const events = state.log
       .filter((e) => (this.filter === 'life' ? e.kind === 'personal' : e.kind !== 'personal'))
-      .slice(-60)
+      .slice(-80)
       .reverse();
 
     const list = events.length
@@ -171,8 +248,7 @@ export class NationPanel {
       <div class="log-filter">
         ${chips
           .map(
-            ([key, label]) =>
-              `<button class="chip${this.filter === key ? ' active' : ''}" data-log="${key}">${label}</button>`
+            ([key, label]) => `<button class="chip${this.filter === key ? ' active' : ''}" data-log="${key}">${label}</button>`
           )
           .join('')}
       </div>
@@ -194,9 +270,7 @@ export class NationPanel {
       ? bills
           .map(
             (b) =>
-              `<li><div><b>${b.name}</b><small>${b.desc}</small></div><span class="muted">${b.support} for, ${
-                b.against
-              } against, ${b.monthsLeft} month${b.monthsLeft === 1 ? '' : 's'} left</span></li>`
+              `<li><div><b>${b.name}</b><small>${b.desc}</small></div><span class="muted">${b.support} for, ${b.against} against, ${b.monthsLeft} month${b.monthsLeft === 1 ? '' : 's'} left</span></li>`
           )
           .join('')
       : '<li class="empty">No bill is before Congress.</li>';
@@ -205,9 +279,7 @@ export class NationPanel {
       ? movements
           .map(
             (m) =>
-              `<li><div><b>${m.name}</b><small>Demands ${m.demand}</small></div><span class="muted">Strength ${Math.round(
-                m.strength * 100
-              )}%</span></li>`
+              `<li><div><b>${m.name}</b><small>Demands ${m.demand}</small></div><span class="muted">Strength ${Math.round(m.strength * 100)}%</span></li>`
           )
           .join('')
       : '<li class="empty">The streets are quiet.</li>';
@@ -230,9 +302,7 @@ export class NationPanel {
           ${
             left.length
               ? `<div class="offer-row">
-                   <input id="offer-amount" type="number" min="1" max="500" step="1" value="${Math.round(
-                     meta.offer / 1e6
-                   )}" />
+                   <input id="offer-amount" type="number" min="1" max="500" step="1" value="${Math.round(meta.offer / 1e6)}" />
                    <span class="muted">million dollars</span>
                    <button id="send-offer" class="ghost" ${canSend ? '' : 'disabled'}>Send</button>
                  </div>
@@ -261,7 +331,7 @@ export class NationPanel {
       </div>`;
   }
 
-  // ------------------------------------------------------------ the country
+  // ------------------------------------------------------------ country
 
   private country(c: CountrySim): string {
     const state = this.sim.state;
@@ -296,18 +366,12 @@ export class NationPanel {
         ${bar('Legitimacy', c.legitimacy)}
         ${bar('Unrest', c.unrest, 'meter-warn')}
         ${row('Army', formatNumber(Math.round(c.army)))}
-        ${row(
-          'At war',
-          war ? this.sim.world.countries[war.a === c.id ? war.b : war.a].name : 'No'
-        )}
+        ${row('At war', war ? this.sim.world.countries[war.a === c.id ? war.b : war.a].name : 'No')}
       </div>
       <div class="tab-section">
         ${row('Regime', regimeName(c.regime))}
         ${row('Ruling party', ruling.name)}
-        ${row(
-          'Next election',
-          monthsToElection >= 0 ? `${this.sim.label(state.month + monthsToElection)}` : 'None'
-        )}
+        ${row('Next election', monthsToElection >= 0 ? this.sim.label(state.month + monthsToElection) : 'None')}
         <ul class="party-list">${partyRows}</ul>
       </div>`;
   }
@@ -336,12 +400,59 @@ export class NationPanel {
       });
     });
 
+    this.body.querySelectorAll<HTMLButtonElement>('[data-job]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const id = button.getAttribute('data-job');
+        if (id) this.sim.takeJob(id);
+      });
+    });
+
+    this.body.querySelectorAll<HTMLButtonElement>('[data-meeting]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const id = button.getAttribute('data-meeting');
+        if (id) this.sim.attendMeeting(id);
+      });
+    });
+
     this.body.querySelectorAll<HTMLButtonElement>('[data-log]').forEach((button) => {
       button.addEventListener('click', () => {
         this.filter = (button.getAttribute('data-log') ?? 'life') as LogFilter;
         this.render();
       });
     });
+
+    const start = this.body.querySelector<HTMLButtonElement>('#mind-start');
+    if (start) {
+      start.addEventListener('click', () => {
+        mind.remember(true);
+        void mind.start();
+      });
+    }
+
+    const file = this.body.querySelector<HTMLButtonElement>('#mind-file');
+    if (file) {
+      file.addEventListener('click', () => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.gguf,application/octet-stream';
+        input.addEventListener('change', () => {
+          const chosen = input.files?.[0];
+          if (!chosen) return;
+          mind.useFile(chosen);
+          mind.remember(true);
+          void mind.start();
+        });
+        input.click();
+      });
+    }
+
+    const stop = this.body.querySelector<HTMLButtonElement>('#mind-stop');
+    if (stop) {
+      stop.addEventListener('click', () => {
+        mind.stop();
+        this.render();
+      });
+    }
 
     const offer = this.body.querySelector<HTMLButtonElement>('#send-offer');
     const amount = this.body.querySelector<HTMLInputElement>('#offer-amount');
@@ -354,14 +465,9 @@ export class NationPanel {
 
     const warButton = this.body.querySelector<HTMLButtonElement>('#declare-war');
     if (warButton) {
-      warButton.addEventListener('click', () => {
-        this.sim.declareWar();
-      });
+      warButton.addEventListener('click', () => this.sim.declareWar());
     }
   }
 }
 
-// The legend is no longer a tab, but other code may still ask for it.
-export function fillLegendInto(list: HTMLElement): void {
-  fillLegend(list);
-}
+export const MODEL_LABEL = MODEL_FILE.replace('.gguf', '');
