@@ -1,887 +1,2621 @@
 # IMPERIUM: MR. MINISTER
 
-### A living world. Millions of minds. Infinite possibilities. One history.
-
 <p align="center">
   <img src="https://images.ctfassets.net/u73tyf0fa8v1/31HcGm9rc9iKgmfM4awIja/ca43f5cfa5a114b7c8cd7361d78b0d9c/1__1_.png?fm=webp&q=75&w=1920" width="100%" alt="Victoria 3 population artwork — visual reference">
 </p>
 
-**Imperium: Mr. Minister** is an ambitious, AI-driven grand strategy, political, economic, and individual life simulation.
+<h3 align="center">A LIVING WORLD. MILLIONS OF MINDS. INFINITE POSSIBILITIES.</h3>
 
-Inspired by *Victoria 3*, *Hearts of Iron IV*, and *Crusader Kings III*, Imperium aims to take the concept of a living simulation much further.
-
-You do not control a country. You do not control the world. You do not even control the people around you.
-
-**You are one individual in an independently functioning world.**
-
-Every person has their own identity, personality, ambitions, beliefs, relationships, memories, interests, and will. Every government has its own political landscape, institutions, laws, constitution, and priorities. Every country has its own interests and makes decisions according to its circumstances.
-
-And most importantly, every one of them can act independently.
-
-The world does not wait for you. It does not know that you are the player. It does not adjust its decisions to accommodate you.
-
-You can become a politician, businessman, journalist, revolutionary, military officer, monarch, or head of government. You can establish a company, move to another country, start a political movement, participate in a revolution, or attempt to fundamentally change an existing political system.
-
-Or you can simply live an ordinary life.
-
-There are no predetermined stories, required objectives, or guaranteed outcomes.
-
-**The ultimate objective is to create a world that feels genuinely alive, where history is generated through the independent decisions of millions of individuals and the institutions they create.**
+<p align="center">
+  <strong>Not another strategy game. An entire world, simulated.</strong>
+</p>
 
 ---
 
-# 1. Core Philosophy
+# 1. INTRODUCTION
 
-## Everyone is someone.
+**Imperium: Mr. Minister** is an ambitious, AI-driven grand strategy, political, economic, social, and individual life simulation.
 
-This is the fundamental principle behind Imperium.
+Inspired by the scale and geographical presentation of *Victoria 3*, the military and geopolitical depth of *Hearts of Iron IV*, and the character-driven interactions of *Crusader Kings III*, Imperium aims to take the concept of a living simulation considerably further.
 
-Every individual in the simulation must be treated as an independent entity, rather than a disposable NPC whose only purpose is to populate the world.
+The fundamental difference is simple:
 
-Every single person has:
+**You do not control the world. You live inside it.**
 
-- Their own AI and independent decision-making.
-- Their own personality, temperament, and worldview.
-- Personal ambitions, dreams, and long-term objectives.
-- Political beliefs, ideologies, and values.
-- Relationships, friendships, rivalries, and family.
+Imperium is intended to simulate an entire world populated by independently functioning individuals, organizations, businesses, political institutions, and countries.
+
+Every person has their own identity, personality, memories, beliefs, relationships, ambitions, and independent will.
+
+Every political party has its own interests, leadership, internal disagreements, ideological direction, and objectives.
+
+Every government has its own institutional structure, political circumstances, laws, and constitutional limitations.
+
+Every country has its own national identity, interests, foreign policy, economic circumstances, and political landscape.
+
+None of these entities exists exclusively for the player's benefit.
+
+They make decisions independently, interact with one another, pursue their own objectives, and respond to developments according to their individual circumstances.
+
+The player is simply another individual within this enormous interconnected system.
+
+You might begin as an ordinary citizen with little money, no political influence, and an unremarkable occupation.
+
+Over time, you could become a successful businessman, influential journalist, politician, military commander, revolutionary leader, minister, head of government, monarch, or something entirely different.
+
+You could establish a corporation, create a political party, move to another country, become involved in a constitutional crisis, or attempt to fundamentally transform an existing political system.
+
+You could also accomplish very little.
+
+Your ambitions do not determine the ambitions of everyone else.
+
+The world continues regardless of your involvement.
+
+**There are no predetermined stories, guaranteed outcomes, or universally scripted historical developments.**
+
+The ultimate objective is to create a simulation where history is not written by predefined events or controlled entirely by the player, but emerges naturally from the countless decisions of independently simulated entities.
+
+---
+
+# 2. THE FUNDAMENTAL PHILOSOPHY
+
+## 2.1 Everyone Is Someone
+
+This is the most important design principle behind Imperium.
+
+Every single person in the simulation must be treated as an individual.
+
+There should be no distinction between a character being important to the player and a character being important to the world.
+
+A random citizen should have their own existence just as a president does.
+
+A factory worker has personal ambitions. A politician has political ambitions. A businessman has financial ambitions. A soldier has professional ambitions.
+
+Their importance to the player is irrelevant to their importance as simulated individuals.
+
+Every individual should possess:
+
+- A unique identity.
+- A name and personal background.
+- An age and geographical location.
+- Personality characteristics.
+- Personal beliefs and values.
+- Political opinions and ideological preferences.
+- Short-term and long-term ambitions.
+- Personal interests and motivations.
+- Relationships and social connections.
 - Personal memories and experiences.
-- Their own financial circumstances, profession, and social position.
-- Individual opinions about other people, governments, and events.
-- The ability to make decisions without player intervention.
+- Financial circumstances and possessions.
+- An occupation and professional history.
+- Knowledge of their surroundings.
+- Individual opinions about other people.
+- The ability to independently initiate actions.
+- The ability to change their mind and develop new objectives.
 
-A politician might want to become president. A businessman might dream of establishing an international corporation. A journalist might want to expose government corruption. A military officer might have political ambitions of his own.
+Individuals must not simply execute predefined routines forever.
 
-Another individual might have absolutely no interest in politics and simply want to provide for their family.
+They should be capable of developing new ambitions, abandoning old ones, changing political positions, forming relationships, developing rivalries, making mistakes, and responding to unexpected circumstances.
 
-These motivations should exist independently.
+A politician might initially support a government but eventually become one of its strongest opponents.
 
-People should be capable of changing their minds, developing new ambitions, abandoning old objectives, forming alliances, betraying friends, and pursuing entirely different lives as circumstances evolve.
+A businessman might abandon a profitable industry because they believe another opportunity offers greater potential.
 
-**No individual exists solely to fulfill a predetermined narrative.**
+A military officer might develop political ambitions.
 
-## Nothing is predetermined.
+A journalist might become involved in an opposition movement.
 
-The simulation must not rely on a collection of scripted historical outcomes.
+An ordinary citizen might become politically influential through their relationships and activities.
 
-A country might become democratic, authoritarian, socialist, monarchist, or develop an entirely new political arrangement.
+These developments should emerge naturally.
 
-A revolution might succeed or fail. A government might collapse because of internal disagreements. A relatively unknown individual might eventually become one of the most influential people in the world.
+**No individual exists solely to serve as an NPC, a quest giver, a dialogue option, or an instrument for the player.**
 
-A country might change its name, flag, constitution, political system, and national identity.
+## 2.2 Independent Will and Agency
 
-None of these outcomes should be hardcoded as the inevitable result of a particular event.
+Every individual must be capable of making decisions without receiving instructions from the player.
 
-The world should react to circumstances, not follow a predetermined script.
+This is essential.
 
-**The same starting conditions should never guarantee the same history.**
+If every individual only acts when the player interacts with them, the world is not truly alive.
 
----
+People should have their own schedules, priorities, plans, and objectives.
 
-# 2. The AI Architecture: A World of Independent Minds
-
-Artificial intelligence is not simply a dialogue feature in Imperium.
-
-It is the foundation of the simulation.
-
-The intention is to give every individual, political institution, and country its own independent decision-making capabilities.
-
-There are several interconnected layers.
-
-## 2.1 Individual AI — Every Person Has Their Own Mind
-
-Every person in the world should have an individual AI identity.
-
-This is perhaps the most important component of the entire project.
-
-An individual is not just a collection of personality statistics. They have their own objectives, beliefs, opinions, knowledge, and understanding of the world.
-
-Each AI should maintain an individual context containing:
-
-- Identity and personal background.
-- Personality and psychological characteristics.
-- Political beliefs and ideology.
-- Personal ambitions and objectives.
-- Financial and professional circumstances.
-- Family, friends, and social connections.
-- Personal memories and significant experiences.
-- Knowledge of current events.
-- Opinions about other individuals.
-- Current plans and ongoing activities.
-
-Individuals should make decisions based on what they know, what they believe, what they want, and what they consider achievable.
+They should initiate conversations, pursue opportunities, contact other individuals, negotiate agreements, establish organizations, participate in political developments, and respond to events independently.
 
 For example:
 
-A politician who wants to become president might attempt to gain influence within their party, develop relationships with influential politicians, campaign for public support, or challenge their current party leader.
+A politician who wants to become president might independently:
 
-A businessman might recognize an economic opportunity and attempt to establish a company.
+- Develop relationships with influential party members.
+- Attempt to gain support from political factions.
+- Criticize the current government.
+- Campaign for public support.
+- Negotiate with other political actors.
+- Challenge their party leadership.
+- Attempt to become a presidential candidate.
 
-A dissatisfied citizen might join a political movement, organize demonstrations, or attempt to persuade others to support constitutional reform.
+The player does not need to tell them to do any of these things.
 
-Another politician might oppose those efforts because they threaten his own political position.
+Similarly, a businessman might recognize an opportunity to establish a new factory, secure financing, hire employees, and expand their operations.
 
-These decisions should emerge from the individuals themselves.
+A citizen might become dissatisfied with existing political conditions and independently join a political movement.
 
-### Individual Independence
+The world should generate its own activity.
 
-Every individual must be capable of:
+## 2.3 Nothing Is Guaranteed
+
+Imperium must not assume that historical events have predetermined outcomes.
+
+The simulation should allow the same starting world to develop into completely different histories.
+
+A democratic country might become authoritarian.
+
+A monarchy might transition into a republic.
+
+A republic might restore its monarchy.
+
+A revolutionary government might collapse because of internal disagreements.
+
+A political party might split into several competing organizations.
+
+A country might change its constitution, national name, flag, government, and entire political identity.
+
+An unknown individual might eventually become one of the most powerful people in the world.
+
+None of these developments should be guaranteed.
+
+The simulation should be driven by the circumstances and decisions of its inhabitants.
+
+Historical starting conditions can be provided, but historical outcomes must not be forced.
+
+**History should emerge. It should not be replayed.**
+
+## 2.4 The World Does Not Revolve Around the Player
+
+The player must not receive artificial importance simply because they are the player.
+
+A president should not automatically respond to a random citizen's messages.
+
+A political party should not abandon its ideology because the player requested it.
+
+A country should not accept a diplomatic proposal simply because the player made it.
+
+An individual should not become loyal to the player without a reason.
+
+The player's influence must be earned through actual circumstances.
+
+Position, wealth, reputation, relationships, political authority, legal rights, and social standing should determine what opportunities are available.
+
+Even powerful individuals should face opposition, institutional limitations, and consequences.
+
+The world is allowed to reject the player.
+
+---
+
+# 3. THE CENTRAL CONCEPT: EVERYTHING IS AI-DRIVEN
+
+Artificial intelligence is not an optional feature or a decorative addition to Imperium.
+
+It is the primary interaction and decision-making layer of the intended simulation.
+
+The goal is to create a world in which AI is responsible for interpreting intentions, making independent decisions, negotiating, evaluating political circumstances, and coordinating the actions of different entities.
+
+There should be multiple interconnected levels of intelligence.
+
+## 3.1 Individual AI — One Person, One Independent Mind
+
+Every individual in the world should have their own AI identity.
+
+Each individual must have an independently maintained context representing who they are, what they want, what they know, and how they understand the world.
+
+This context should include:
+
+| Category | Description |
+|---|---|
+| Identity | Name, age, background, occupation, location and personal history. |
+| Personality | Temperament, confidence, temperament-related characteristics, sociability and other individual traits. |
+| Beliefs | Political ideology, personal values, social opinions and worldview. |
+| Ambitions | Personal objectives, professional aspirations and long-term plans. |
+| Relationships | Family, friends, acquaintances, allies, rivals and enemies. |
+| Memories | Important experiences, conversations, agreements, conflicts and personal events. |
+| Knowledge | Information the individual has actually learned or has access to. |
+| Circumstances | Wealth, employment, social standing, legal status and current situation. |
+| Opinions | Individual attitudes toward other people, institutions and events. |
+| Intentions | Current plans, priorities and possible future actions. |
+
+These characteristics must influence how the individual thinks and behaves.
+
+Two people receiving exactly the same message should not necessarily respond identically.
+
+Consider two politicians.
+
+The first is an ambitious young reformist who wants to modernize the country and increase their political influence.
+
+The second is a conservative politician who values institutional stability and has strong relationships with the existing government.
+
+The player sends both of them the same proposal for radical constitutional reform.
+
+The first might enthusiastically support it.
+
+The second might oppose it, negotiate amendments, or refuse to participate.
+
+Their responses should reflect their individual identities and circumstances.
+
+### Individual Decision-Making
+
+Every individual should be capable of:
 
 - Initiating conversations.
-- Contacting other people.
-- Forming friendships and rivalries.
-- Negotiating agreements.
-- Pursuing personal ambitions.
+- Responding to messages.
+- Developing friendships and rivalries.
+- Making personal agreements.
+- Negotiating with other individuals.
+- Pursuing political ambitions.
 - Changing political affiliations.
 - Establishing businesses.
-- Moving between cities and countries.
-- Joining political movements.
-- Participating in elections.
-- Proposing legislation where permitted.
-- Responding to events independently.
-- Developing entirely new objectives.
+- Applying for employment.
+- Moving between locations.
+- Relocating internationally.
+- Participating in political movements.
+- Supporting or opposing legislation.
+- Running for public office where eligible.
+- Developing new interests.
+- Changing personal objectives.
+- Responding to economic developments.
+- Reacting to political and social events.
+- Initiating actions without player involvement.
 
-The player should never be the only individual capable of initiating meaningful actions.
+Their decisions should be influenced by their personality, objectives, relationships, knowledge, and circumstances.
 
-The world must continue generating its own stories.
+An individual should not automatically know everything happening in the world.
 
-## 2.2 Country AI — Every Nation Has Its Own Governmental Intelligence
+A person in one country should not automatically know the private discussions of a politician in another country.
 
-Countries must also have their own independent AI.
+Information must have a source.
 
-A country is not merely a flag, a border, and a collection of statistics.
+Individuals learn through conversations, news, personal experiences, institutional access, professional activities, and other legitimate channels.
 
-It is a complex political entity consisting of institutions, competing interests, laws, traditions, economic structures, and millions of individuals.
+This creates a distinction between what actually happens and what different people believe happened.
 
-Every country should maintain its own:
+### Individuals Can Be Wrong
 
-- Constitution and constitutional framework.
-- Government structure.
-- Political parties and political movements.
-- Legislature and judicial institutions.
-- Laws and regulations.
-- Political leadership.
-- Economic policies.
-- National interests.
-- Diplomatic relationships.
-- Military organization.
-- National identity, name, and flag.
-- Administrative structure.
-- Internal political conflicts.
+Not every AI-controlled individual should be perfectly rational or correctly informed.
 
-The country AI must understand its current political and institutional situation.
+People should be capable of:
 
-It should be able to evaluate proposals, recognize political developments, coordinate its institutions, and make decisions based on the country's circumstances.
+- Misunderstanding information.
+- Making incorrect assumptions.
+- Overestimating their abilities.
+- Underestimating their opponents.
+- Pursuing unrealistic ambitions.
+- Making emotionally influenced decisions.
+- Acting against their own long-term interests.
+- Changing their minds after new experiences.
 
-For example:
+A genuinely convincing simulation requires imperfect individuals.
 
-A country experiencing an economic crisis might attempt to introduce economic reforms.
-
-A government facing growing opposition might negotiate with opposition parties.
-
-A parliament might propose constitutional amendments.
-
-A revolution might overthrow the existing government and establish an entirely different political system.
-
-The country AI must process these developments and ensure that the simulation actually reflects their consequences.
-
-**Countries must be capable of evolving into entirely different political entities.**
-
-## 2.3 Institutional AI — Governments Are More Than One AI
-
-Political institutions should also possess their own decision-making processes.
-
-Parliaments, congresses, courts, political parties, ministries, and other institutions should operate according to their respective rules and interests.
-
-For example:
-
-- A parliament considers legislation and conducts votes.
-- Political parties debate policy and pursue their own agendas.
-- Ministers make decisions within their governmental responsibilities.
-- Courts interpret laws and constitutional provisions.
-- Political movements organize around shared objectives.
-- Governments negotiate with other institutions and political actors.
-
-Institutional AI should not simply accept whatever the player requests.
-
-A proposal must go through the relevant political processes.
-
-A politician might support it, another might oppose it, and an entire political faction might attempt to prevent its implementation.
-
-The resulting outcome depends on the institution's composition, laws, political circumstances, and the decisions of its members.
+The world should not consist of millions of perfectly informed strategic optimizers.
 
 ---
 
-# 3. The Interface: A Map and a World You Can Talk To
+## 3.2 Country AI — Every Country Is Its Own Political Entity
 
-The game should have two primary ways of interacting with the simulation:
+Every country should have its own independent AI.
+
+A country is not simply a geographical area with a flag and a collection of numerical statistics.
+
+It is a complex political organization consisting of individuals, institutions, laws, economic structures, political interests, and historical circumstances.
+
+Each country should maintain its own complete political and administrative identity.
+
+This includes:
+
+**National Identity**
+- Official country name.
+- Common country name.
+- National flag.
+- National symbols.
+- National identity.
+- Capital.
+- Official languages.
+- Historical background.
+
+**Constitutional Structure**
+- Constitution.
+- Constitutional principles.
+- Governmental structure.
+- Distribution of powers.
+- Executive authority.
+- Legislative authority.
+- Judicial authority.
+- Amendment procedures.
+- Federal or unitary organization.
+
+**Political Landscape**
+- Political parties.
+- Political leaders.
+- Political movements.
+- Parliamentary composition.
+- Government coalition.
+- Opposition.
+- Internal political factions.
+- Public support.
+- Political stability.
+
+**Legal System**
+- National laws.
+- Civil legislation.
+- Criminal legislation.
+- Electoral laws.
+- Economic regulations.
+- Citizenship laws.
+- Administrative regulations.
+- Constitutional protections.
+
+**Government**
+- Head of state.
+- Head of government.
+- Cabinet.
+- Ministers.
+- Government departments.
+- Public administration.
+- Regional authorities.
+
+**Economy**
+- National production.
+- Public finances.
+- Taxation.
+- Debt.
+- Industries.
+- Employment.
+- Trade.
+- Economic policy.
+
+**International Relations**
+- Diplomatic relationships.
+- Treaties.
+- Alliances.
+- Rivalries.
+- International recognition.
+- Foreign policy objectives.
+
+The country AI must understand the relationship between these components.
+
+It should not treat them as unrelated pieces of information.
+
+A constitutional amendment might change the powers of the president, which could require changes to the cabinet, legislature, judiciary, and other institutions.
+
+A change in government might result in a completely different economic policy.
+
+A revolution might invalidate the existing constitutional framework and establish an entirely new political order.
+
+The country AI must coordinate these changes.
+
+### Countries Have Their Own Ambitions
+
+Countries should not all pursue the same objectives.
+
+Their priorities should emerge from their political systems, leadership, population, economic conditions, history, and international circumstances.
+
+One country might prioritize industrial development.
+
+Another might prioritize territorial security.
+
+Another might seek diplomatic influence.
+
+Another might be internally divided over its political future.
+
+These priorities can change when circumstances change.
+
+A new government might abandon the previous administration's foreign policy.
+
+A country experiencing economic difficulties might pursue new trade agreements.
+
+A newly established republic might seek international recognition.
+
+A monarchy might attempt to strengthen its constitutional position.
+
+The country AI should be capable of developing and revising national objectives independently.
+
+---
+
+## 3.3 Institutional AI — Organizations Have Their Own Processes
+
+Countries are not controlled by one omnipotent AI.
+
+Their institutions must operate through their own structures and procedures.
+
+Important institutions should have independent responsibilities and decision-making processes.
+
+These include:
+
+- Parliaments.
+- Congresses.
+- Senates.
+- Cabinets.
+- Ministries.
+- Courts.
+- Political parties.
+- Election commissions.
+- Military institutions.
+- Regional governments.
+- Public administrations.
+- Political movements.
+- Other organizations established within the simulation.
+
+For example, a parliament should understand its membership, rules, legislative authority, voting procedures, and current political composition.
+
+It should be able to receive proposals, organize debates, process amendments, and conduct votes.
+
+A court should operate according to its legal authority and constitutional framework.
+
+A political party should manage its internal organization, leadership, membership, factions, and political objectives.
+
+Institutions must not automatically obey the player or the head of government.
+
+Their authority and limitations should be determined by the country's actual institutional framework.
+
+---
+
+# 4. THE GAME INTERFACE
+
+Imperium should combine a traditional geographical strategy interface with an extensive natural-language interaction system.
+
+The player should not be forced to navigate endless menus to perform every possible action.
+
+The interface should make the world visually understandable while allowing the player to interact with almost anything through text.
+
+The primary interface consists of:
 
 1. The geographical world map.
-2. An AI-powered text interaction system.
+2. Individual character profiles.
+3. AI conversation interfaces.
+4. The AI action interface.
+5. Country and institutional information.
+6. Economic and political information.
+7. Historical records and notifications.
 
-The map provides the visual representation of the world.
-
-The text interface provides the freedom to interact with it.
-
-## 3.1 The World Map
+## 4.1 The World Map
 
 <p align="center">
   <img src="https://images.ctfassets.net/u73tyf0fa8v1/3Hyca4ucQpTmfo9DtF3Mqu/05d3ba8e1307e7dc2c8f87aeb0706d15/5__1_.png?fm=webp&q=75&w=1920" width="100%" alt="Victoria 3 geographical map artwork — visual reference">
 </p>
 
-When the player starts the game, they are presented with a detailed, interactive geographical map.
+The map is the main visual representation of the simulation.
 
-The map is the visual representation of the actual simulation.
+When a new game begins, the player should be presented with a geographical map of the world.
 
-It should display:
+The player can zoom, pan, select locations, inspect countries, and interact with individuals.
 
-- Countries and their borders.
-- Provinces, states, and administrative divisions.
-- Cities, towns, and settlements.
+The map should display relevant information about:
+
+- Countries.
+- National borders.
+- Provinces.
+- States.
+- Cities.
+- Towns.
+- Settlements.
 - Population distribution.
 - Individual characters.
-- Political territories and changing borders.
-- Infrastructure and economic developments.
-- Military formations and other relevant information.
+- Businesses and economic facilities.
+- Infrastructure.
+- Military formations.
+- Political developments.
+- Administrative divisions.
+- Other geographical and political features.
 
-The map must be dynamic.
+The map must be directly connected to the simulation's underlying data.
 
-When something changes in the simulation, the map must reflect it.
+It should never be a static representation that merely looks like a functioning world.
 
-If a city develops, its information changes.
+Every relevant world-state change must be reflected visually.
 
-If a person relocates, their location changes.
+### Dynamic Map Updates
 
-If a company is established, it appears in the appropriate location.
+Examples:
 
-If a revolution establishes a new government, the country's political identity changes.
+**Individual relocation**
 
-If a constitution establishes a new national name and flag, the map updates accordingly.
+A person moves from Istanbul to New York.
 
-The map is not simply an illustration of the world.
+Their geographical location changes in the simulation, and their map position updates.
 
-**It is a live representation of the simulation's actual state.**
+**Business establishment**
 
-## 3.2 Individual Interaction — Talk to Anyone
+A player establishes a company in New York.
 
-Every person should be selectable directly from the map or through the people interface.
+The simulation creates the company, assigns its location, records its ownership, and makes it visible on the map.
 
-Selecting someone opens their individual profile, displaying relevant information about their identity, occupation, personality, relationships, ambitions, and circumstances.
+**Government transition**
 
-However, the most important feature is the ability to communicate with them directly.
+A revolution succeeds and establishes a new government.
 
-The player should have access to an AI-powered conversation box.
+The country profile updates, the political representation changes, and relevant governmental institutions are replaced or reorganized.
 
-You can send someone a message, ask them questions, make requests, negotiate, attempt to persuade them, offer employment, discuss politics, or simply have a conversation.
+**Constitutional transformation**
 
-The selected individual's AI receives the message, interprets it, considers its own personality and circumstances, and decides how to respond.
+A new constitution changes the official national name from United States to American Republic.
 
-For example:
+The country name changes throughout the interface and map.
 
-**Player:**
+If the constitution or relevant national legislation establishes a new flag, that flag is reflected in the map and country profile.
 
-"I believe the current government is incapable of addressing the economic crisis. Would you support an organized opposition movement?"
+**Territorial changes**
 
-**Politician AI:**
+A country acquires or loses territory through an accepted political or diplomatic process.
 
-The politician evaluates the proposal based on their ideology, personal ambitions, relationship with the player, current political circumstances, and potential consequences.
+The relevant provinces change ownership, and the geographical representation updates.
 
-They might agree, refuse, negotiate, demand concessions, or propose an alternative.
+The map must always represent the current authoritative simulation state.
 
-There should be no guaranteed agreement simply because the player requested something.
+## 4.2 Selecting Individuals
 
-The individual has their own will.
+Every individual should be selectable.
 
-### Persistent Conversations and Relationships
+Selecting a person opens a detailed profile.
 
-Conversations should have consequences beyond the immediate exchange.
+The profile should display information such as:
 
-Individuals should remember important interactions.
+- Name.
+- Age.
+- Occupation.
+- Location.
+- Nationality.
+- Political affiliation.
+- Social status.
+- Wealth.
+- Personality.
+- Known ambitions.
+- Relationships.
+- Relevant personal history.
+- Public positions.
+- Current activities.
 
-A politician who was previously betrayed might become distrustful.
+The available information should depend on what the player can reasonably know.
 
-A businessman who successfully negotiated with the player might become a valuable ally.
+A private citizen's personal memories should not automatically be visible to everyone.
 
-A political rival might remember an earlier disagreement and use it in a future political confrontation.
+A politician's public office might be visible, while their private ambitions remain unknown unless discovered through interaction.
 
-Relationships should develop naturally through repeated interactions and shared experiences.
+The profile should include a direct communication interface.
 
-The player should be able to build a genuine social and political network.
+The player can send messages to the individual and receive responses from their AI.
+
+## 4.3 Country Profiles
+
+Selecting a country should open its complete country interface.
+
+This is not intended to be merely a collection of national statistics.
+
+It should provide a structured overview of the country's actual political and administrative organization.
+
+Potential sections include:
+
+- Overview.
+- National identity.
+- Constitution.
+- Government.
+- Parliament.
+- Political parties.
+- Laws.
+- Judiciary.
+- Economy.
+- Population.
+- Military.
+- Diplomacy.
+- Provinces and administration.
+- Historical records.
+
+The available sections should reflect the country's actual institutional structure.
+
+A country without a parliament should not display a fictional parliamentary interface.
+
+A constitutional monarchy and an absolute monarchy should have different political structures.
+
+A country should be represented according to what it actually is.
 
 ---
 
-# 4. AI Action Interface — Describe What You Want to Do
+# 5. AI CONVERSATION SYSTEM — TALK TO ANYONE
 
-Alongside individual conversations, Imperium should feature a separate AI-powered action interface.
+This is one of the central gameplay mechanics.
 
-This is where the player communicates their intentions directly to the simulation.
+The player should be able to communicate with almost any individual in the simulation.
 
-Instead of navigating dozens of menus and pressing predetermined buttons, the player should be able to describe an action in natural language.
+There should be no requirement to select from a limited collection of predefined dialogue options.
 
-The AI interprets the request, determines what systems are involved, and submits the corresponding actions to the simulation.
+Instead, the player can write naturally.
 
-For example:
+The selected individual's AI receives the message and decides how to respond.
+
+### Example: Contacting a Politician
+
+**Player:**
+
+"I believe the current government has failed to address the economic crisis. Would you consider supporting an organized opposition movement?"
+
+**Politician AI:**
+
+The politician evaluates the proposal.
+
+They consider:
+
+- Their political ideology.
+- Their current party affiliation.
+- Their relationship with the player.
+- Their personal ambitions.
+- Their relationship with the government.
+- Their assessment of the political situation.
+- Their potential gains and risks.
+
+They might agree, refuse, negotiate, request further information, or propose an alternative.
+
+There should be no predefined correct response.
+
+### Example: Negotiating With a Businessman
+
+**Player:**
+
+"I am interested in investing in your company. I can provide substantial capital in exchange for an ownership stake."
+
+The businessman considers the company's financial position, existing shareholders, personal ambitions, the player's reputation, and the proposed terms.
+
+They might accept, reject, negotiate, or request additional guarantees.
+
+The resulting agreement, if accepted and valid, must be recorded in the actual economic simulation.
+
+### Example: Contacting a Political Rival
+
+**Player:**
+
+"I would like to discuss the possibility of cooperating in the next parliamentary election."
+
+The rival evaluates the proposal based on their political objectives and relationship with the player.
+
+They might be interested in cooperation.
+
+They might demand concessions.
+
+They might attempt to exploit the proposal.
+
+They might refuse entirely.
+
+### Persistent Conversations
+
+Conversations should be part of the individual's persistent history.
+
+Important messages and interactions should become memories.
+
+Individuals should remember:
+
+- Agreements.
+- Promises.
+- Betrayals.
+- Political disagreements.
+- Personal favors.
+- Financial negotiations.
+- Important meetings.
+- Previous proposals.
+- Significant conflicts.
+
+A person who previously agreed to support the player should be able to remember that agreement.
+
+A politician who was betrayed should be capable of becoming distrustful.
+
+A businessman who successfully worked with the player might become more willing to negotiate future investments.
+
+Relationships should develop through actual interactions.
+
+### Independent Communication
+
+AI conversations should not be restricted to player-initiated interactions.
+
+Individuals should also be able to contact one another.
+
+A politician might contact another politician to negotiate a coalition.
+
+A businessman might approach a potential investor.
+
+A party leader might contact influential members to discuss internal disagreements.
+
+A government might communicate with another government.
+
+These interactions should be generated by the simulation according to the relevant entities' objectives and circumstances.
+
+---
+
+# 6. AI ACTION INTERFACE — THE PLAYER CAN DESCRIBE THEIR ACTIONS
+
+The second major text-based system is the action interface.
+
+Unlike the conversation interface, this system allows the player to describe an intended action directly to the simulation.
+
+The intention is to eliminate the limitations of conventional predefined action menus.
+
+The player should be able to describe what they want to do in natural language.
+
+The system interprets the request, identifies the relevant simulation systems, checks whether the action is possible, and executes it when valid.
+
+The AI is effectively the player's interface to the world.
+
+## 6.1 Natural-Language Actions
+
+Examples:
 
 **Player:**
 
 "*Moves to New York.*"
 
-The system interprets the request, checks whether relocation is possible, processes the necessary changes, and updates the player's location.
+The system interprets this as a relocation request.
 
-Another example:
+It checks the relevant geographical, financial, and legal circumstances.
+
+If the action is valid, the player is relocated to New York.
+
+The player's location changes in the actual simulation.
 
 **Player:**
 
 "*Establishes a manufacturing company in New York.*"
 
-The AI interprets the intended action and coordinates with the economic simulation.
+The system interprets the request as an intention to create a business.
 
-The simulation checks the player's financial resources, applicable regulations, location, and other relevant requirements.
+It evaluates:
 
-If the action is valid, a company is created.
+- The player's financial resources.
+- The proposed business type.
+- The intended location.
+- Applicable regulations.
+- Ownership arrangements.
+- Relevant economic requirements.
 
-It receives its own identity, location, ownership, employees, financial records, and economic activity.
+If valid, the simulation creates the company.
 
-It becomes part of the actual simulated economy.
+The company receives an actual record containing its name, ownership, location, industry, finances, employees, and other relevant information.
 
-Another example:
+It becomes part of the economy.
 
 **Player:**
 
-"*Applies for citizenship in another country.*"
+"*Attempts to join the Democratic Party.*"
 
-The relevant country AI and institutional systems determine the applicable requirements and process the request.
+The system checks the party's membership requirements and the player's eligibility.
 
-The action interface should support natural language rather than requiring the player to memorize specific commands.
+The party's relevant systems process the application.
 
-### The Critical Rule: AI Must Actually Change the World
+The player may be accepted, rejected, or required to meet additional conditions.
 
-AI-generated dialogue alone is not sufficient.
+**Player:**
 
-When the player requests something, the simulation must actually process the action.
+"*Requests a meeting with the Minister of Finance.*"
 
-If the AI says that a company has been established, that company must exist in the world data.
+The system checks the minister's availability, the player's position, and the relevant circumstances.
 
-If the AI says that the player has relocated, the player's actual geographical location must change.
+A meeting can be arranged if appropriate.
 
-If the AI says that legislation has passed, the relevant country's laws must be updated.
+**Player:**
 
-If the AI says that a new constitution has been adopted, the constitutional data and all affected institutions must change accordingly.
+"*Publishes an article criticizing the government.*"
 
-The AI must not simply narrate events.
+The system identifies the intended publication, determines the player's ability to publish it, evaluates relevant legal and institutional circumstances, and processes the action.
 
-**It must interact with the underlying simulation and produce real, persistent consequences.**
+The article becomes part of the simulation's information environment.
 
-The simulation remains authoritative: it validates actions, enforces laws, resolves conflicts, and updates the world.
+## 6.2 Actions Must Have Actual Consequences
+
+This is a non-negotiable requirement.
+
+The AI must not simply generate a sentence claiming that something happened.
+
+It must actually interact with the underlying simulation.
+
+If the AI says a company was established, that company must exist.
+
+If the AI says the player moved to another city, their location must change.
+
+If the AI says a political party accepted the player's membership, the player's membership record must update.
+
+If the AI says a law was adopted, the relevant legal data must change.
+
+If the AI says a constitution was approved, the country's constitutional framework must actually be replaced or amended.
+
+The system should never confuse narration with execution.
+
+The AI interprets intentions and coordinates actions.
+
+The simulation validates and executes them.
+
+## 6.3 Actions Can Be Rejected
+
+Natural-language interaction does not mean unlimited authority.
+
+The player must still operate within the rules of the world.
+
+For example:
+
+A person cannot establish a company without the necessary resources or legal eligibility.
+
+A private citizen cannot automatically issue governmental orders.
+
+A politician cannot independently change a constitution if the country's institutions do not grant them that authority.
+
+A person cannot instantly relocate to a country that refuses them entry.
+
+A proposed action may be impossible, partially possible, or require additional steps.
+
+When an action cannot be executed, the system should explain why.
+
+The player can then reconsider their approach.
+
+## 6.4 Complex Actions
+
+The system should eventually support actions consisting of multiple related steps.
+
+For example:
+
+"*I want to establish a political organization in New York, recruit members, develop a platform advocating constitutional reform, and begin campaigning for public support.*"
+
+The AI should identify the individual actions involved.
+
+It should determine which actions can be performed immediately and which require additional resources, permissions, or time.
+
+The resulting organization must exist in the actual simulation.
+
+Its members, leadership, platform, finances, and activities should be represented by real world-state data.
+
+The player should be able to inspect it, communicate with its members, and observe its development.
 
 ---
 
-# 5. Dynamic Constitutions and Political Evolution
+# 7. THE MOST IMPORTANT FEATURE: THE WORLD CAN REWRITE ITSELF
 
-This is one of the most important systems in Imperium.
+Imperium should support fundamental changes to the identities and structures of countries.
 
-Countries should not be permanently restricted to their original political structures.
+This goes considerably beyond changing a country's government type or selecting a different national flag from a predefined list.
 
-Their constitutions, laws, institutions, governments, and national identities must be capable of changing through actual political developments.
+The intention is for countries to be capable of developing entirely new political and institutional arrangements.
 
-## 5.1 Constitutions Are Dynamic
+Their constitutions, laws, institutions, administrative structures, and national identities must be dynamic.
 
-Every country should possess a detailed, editable constitutional framework.
+## 7.1 Every Country Has Its Own Constitution
 
-Constitutions define the fundamental organization of the state, including:
+Every country should have a complete constitutional framework.
+
+The constitution defines the fundamental organization of the state.
+
+Depending on the country's political system, it may establish:
 
 - Official national name.
+- National identity.
 - Form of government.
-- Distribution of governmental powers.
-- Executive authority.
-- Legislative structure.
-- Judicial independence.
+- Constitutional principles.
+- Executive powers.
+- Legislative powers.
+- Judicial powers.
+- Separation of powers.
 - Electoral arrangements.
-- Citizenship and civil rights.
+- Citizenship.
+- Fundamental rights.
 - Political participation.
 - Administrative organization.
+- Federal or unitary structure.
+- Regional autonomy.
+- Military organization.
 - Constitutional amendment procedures.
-- Other fundamental legal principles.
+- Emergency powers.
+- Succession arrangements.
+- Other constitutional provisions.
 
-These are not merely descriptive fields.
+The constitution must be represented as structured simulation data, not simply as a text document.
 
-They must directly influence how the country functions.
+Its provisions must have actual effects on the country's institutions and legal framework.
 
-For example, a country with a parliamentary constitutional monarchy should operate differently from a presidential republic or an absolute monarchy.
+For example:
 
-Its institutions, powers, laws, and political processes should reflect its constitution.
+A presidential republic should have an executive structure consistent with presidential government.
 
-## 5.2 Constitutional Changes Must Transform the Actual Country
+A parliamentary republic should operate through parliamentary mechanisms.
 
-Consider the following hypothetical scenario.
+A constitutional monarchy should have a monarch whose powers are defined by the constitution.
+
+An absolute monarchy should operate under a fundamentally different distribution of authority.
+
+The constitutional framework determines what institutions exist, what powers they possess, and how governmental decisions are made.
+
+## 7.2 Constitutional Amendments
+
+Countries should have procedures for modifying their constitutions.
+
+These procedures must be determined by the existing constitutional framework.
+
+An amendment might require:
+
+- A parliamentary majority.
+- A qualified legislative majority.
+- Approval by multiple legislative chambers.
+- A referendum.
+- Approval by regional governments.
+- A constitutional convention.
+- Another procedure defined by the constitution.
+
+The simulation must enforce these requirements.
+
+An individual cannot simply write a new constitution and have it automatically become law.
+
+The proposal must pass through the relevant institutions and political processes.
+
+## 7.3 Entirely New Constitutions
+
+The system should support the creation of completely new constitutional documents.
+
+A new political order might emerge after a revolution, the collapse of an existing government, a negotiated transition, or another major political development.
+
+The new political actors should be able to establish a new constitutional framework.
+
+The AI should help interpret and organize constitutional proposals, but the actual document and its provisions must be represented in the simulation.
+
+The resulting constitution should determine how the new country functions.
+
+## 7.4 Example: The United States Becomes the American Republic
+
+Consider a hypothetical scenario.
 
 The United States experiences a major political crisis.
 
-A revolutionary movement succeeds in overthrowing the existing government.
+The existing government collapses, and a revolutionary movement establishes a new political order.
 
-A new political order is established.
+The revolution does not automatically determine what the new country will become.
 
-A new congress is formed, consisting of independently simulated politicians with their own beliefs, ideologies, and objectives.
+The victorious factions have different political objectives.
+
+Some support a democratic republic.
+
+Others advocate a stronger executive.
+
+Some want a completely different electoral system.
+
+Others want extensive regional autonomy.
+
+A new congress is formed.
+
+Its members are independently simulated individuals, each with their own political beliefs, ambitions, relationships, and objectives.
 
 The congress begins drafting a new constitution.
 
-The politicians debate the proposed framework.
+The process involves:
 
-Some want a stronger executive. Others demand greater legislative authority. Some want a completely different electoral system.
+1. Constitutional proposals.
+2. Political negotiations.
+3. Drafting and reviewing provisions.
+4. Debates between representatives.
+5. Proposed amendments.
+6. Political compromises.
+7. Legislative voting.
+8. Constitutional approval.
 
-They negotiate, propose amendments, and vote.
+Eventually, a new constitution is adopted.
 
-Eventually, a new constitution is approved.
-
-The new constitution establishes an entirely different state:
+It establishes the official name:
 
 **The American Republic.**
 
-At this point, the country AI must process the newly adopted constitution and update the actual country.
+The country AI receives the approved constitutional changes and coordinates the transformation.
 
-This includes:
+The simulation must now update the country itself.
 
-1. Changing the country's official name.
-2. Generating or assigning its new national flag.
-3. Updating the constitutional framework.
-4. Changing the governmental structure.
-5. Establishing the institutions required by the new system.
-6. Updating the relevant laws and regulations.
-7. Reorganizing political offices and governmental responsibilities.
-8. Updating the political landscape.
-9. Reflecting all changes across the world map.
-10. Updating country information, diplomatic records, and other dependent systems.
+### The transformation includes:
 
-The country must actually become the American Republic.
+**National Identity**
+- Official country name changes.
+- Common country name changes where appropriate.
+- National flag is updated.
+- National symbols are updated if required.
+- Country identity and historical records are updated.
 
-It should not remain the United States with a different description.
+**Government**
+- Existing government structure is replaced or reorganized.
+- Executive offices are created or modified.
+- Legislative institutions are reorganized.
+- Judicial institutions are updated.
+- Governmental responsibilities are reassigned.
 
-The new identity must propagate throughout the entire simulation.
+**Constitution**
+- The new constitution becomes authoritative.
+- The previous constitution is archived.
+- Constitutional provisions become enforceable.
+- Amendment procedures are updated.
 
-### Total World-State Consistency
+**Laws**
+- Existing laws are reviewed against the new constitution.
+- Incompatible provisions are addressed through the appropriate legal processes.
+- New legislation can be introduced.
+- The country's legal framework is updated.
 
-Every major political change must be reflected wherever it matters.
+**Politics**
+- Political parties react to the new system.
+- New political organizations may emerge.
+- Existing factions may split or reorganize.
+- Political positions and offices are updated.
+- New electoral arrangements are established.
 
-For example, changing a country's national identity should update its representation on the map, diplomatic interface, country profile, and relevant historical records.
+**Geography and Map**
+- The country's displayed name changes.
+- The national flag changes.
+- Country information is updated.
+- Map labels and relevant interface elements are refreshed.
+- All dependent geographical and political representations remain consistent.
 
-Changing its constitution should affect its institutions and legal framework.
+**Diplomacy**
+- International country records are updated.
+- Foreign governments react to the new political identity.
+- Recognition and diplomatic relationships are handled through the relevant systems.
+- Treaties and existing international obligations are evaluated according to their legal status.
 
-Changing its government should affect who exercises political authority.
+The result must be an actual transformation of the simulation.
 
-**Nothing should exist solely as AI-generated text. Every accepted change must become part of the actual world state.**
+The map should no longer identify the country as the United States if its official identity has been changed to the American Republic.
+
+The new identity must exist throughout the entire world.
+
+### This Must Work for Every Country
+
+The example above is not a special scripted event.
+
+The same capabilities should be available to any country.
+
+Iran could become a constitutional monarchy.
+
+France could establish a new republic.
+
+Russia could restore a monarchy.
+
+Germany could adopt an entirely different governmental structure.
+
+A country could develop a political arrangement that does not correspond to any predefined government template.
+
+The game must support new combinations of constitutional provisions and institutional structures.
+
+The objective is not to provide a large menu of government types.
+
+**The objective is to simulate governments that can actually be created, modified, and fundamentally transformed.**
 
 ---
 
-# 6. Organic Politics and Political Institutions
+# 8. DYNAMIC LAWS AND LEGAL SYSTEMS
 
-Political systems must emerge from the individuals who participate in them.
+Constitutions establish the fundamental framework of the state.
+
+Laws determine how the country regulates its society and institutions within that framework.
+
+Every country should possess an independently maintained legal system.
+
+Laws should not simply be represented by abstract policy modifiers.
+
+They should have actual effects on individuals, businesses, institutions, and governmental operations.
+
+Potential legal categories include:
+
+### Civil Law
+- Property ownership.
+- Contracts.
+- Inheritance.
+- Marriage and family law.
+- Personal rights.
+- Civil responsibilities.
+
+### Criminal Law
+- Criminal offences.
+- Legal penalties.
+- Judicial procedures.
+- Law enforcement authority.
+- Criminal justice institutions.
+
+### Economic Law
+- Business registration.
+- Corporate regulations.
+- Taxation.
+- Trade restrictions.
+- Financial regulations.
+- Employment regulations.
+- Property and investment rules.
+
+### Political Law
+- Electoral systems.
+- Party registration.
+- Parliamentary procedures.
+- Political participation.
+- Campaign regulations.
+- Public office eligibility.
+
+### Citizenship and Immigration
+- Citizenship requirements.
+- Naturalization.
+- Residency.
+- Immigration.
+- Foreign nationals' legal status.
+- Citizenship rights and responsibilities.
+
+### Administrative Law
+- Government departments.
+- Regional administration.
+- Public services.
+- Regulatory authorities.
+- Administrative responsibilities.
+
+### Law Evolution
+
+Laws should be capable of being introduced, amended, repealed, and replaced.
+
+The process depends on the country's constitution and institutional structure.
+
+A parliament might debate a new economic regulation.
+
+A government might introduce a proposal.
+
+Political parties might support or oppose it.
+
+Courts might interpret its compatibility with existing constitutional provisions.
+
+The resulting law should affect the actual simulation.
+
+If a country introduces a new business registration law, it should change the requirements for establishing companies.
+
+If citizenship law changes, the relevant eligibility conditions should change.
+
+If electoral legislation changes, future elections should operate under the new rules.
+
+The world must actually respond to legislation.
+
+---
+
+# 9. POLITICAL SYSTEMS AND ORGANIC POLITICS
+
+Politics should be one of the deepest systems in Imperium.
+
+It should not be reduced to selecting a government type or passing predefined reforms.
+
+Political systems should emerge from the interactions of individual politicians, parties, institutions, social movements, and the population.
+
+## 9.1 Political Systems
 
 The simulation should support:
 
-- Democracies and parliamentary republics.
-- Presidential republics.
+- Parliamentary democracies.
+- Presidential democracies.
+- Semi-presidential systems.
 - Constitutional monarchies.
 - Absolute monarchies.
-- Authoritarian governments.
-- Dictatorships.
-- Socialist and communist political systems.
-- Federal and decentralized governments.
+- Authoritarian republics.
+- Military governments.
+- One-party systems.
+- Socialist republics.
+- Communist political systems.
+- Federal republics.
+- Confederations.
+- Decentralized states.
 - Revolutionary governments.
+- Hybrid systems.
 - Custom political arrangements.
 
-These are not simply selectable government types.
+These are not merely selectable labels.
 
-Each system should have its own institutional structure, legal framework, and political consequences.
+Each system must have its own institutional structure and legal consequences.
 
-## Political Parties
+## 9.2 Political Parties
 
-Every party should possess:
+Every political party should be an independent organization.
 
-- Its own ideology and political platform.
-- Independent leadership.
-- Individual members.
+It should possess:
+
+- A name.
+- An ideology.
+- A political platform.
+- A leadership structure.
+- A membership.
 - Internal factions.
-- Supporters and opposition.
-- Political objectives.
-- Internal disagreements.
-- Organizational structures.
-- Relationships with other parties.
+- Financial resources.
+- Public support.
+- Parliamentary representation where applicable.
+- Political allies and opponents.
+- Short-term and long-term objectives.
+- Internal rules and organizational procedures.
 
-Parties should be capable of forming coalitions, splitting into new organizations, merging, changing leadership, and undergoing ideological transformations.
+Party members should have their own beliefs.
 
-A party's leadership should not automatically represent the opinions of all its members.
+They should not automatically agree with their party leadership.
 
-## Elections and Legislatures
+A party leader might support a reform that a significant portion of the membership opposes.
 
-Elections should emerge from the country's constitutional and legal framework.
+A faction might attempt to replace the leader.
 
-Politicians should campaign, negotiate, form alliances, and compete for public support.
+A party might split into competing organizations.
 
-Legislatures should contain independently simulated members.
+New parties should emerge when political circumstances support their formation.
 
-Each legislator should have their own political position and voting preferences.
+## 9.3 Internal Party Politics
 
-A party leader cannot necessarily force every member to vote the same way.
+Political organizations should have their own internal political environments.
 
-Bills should be debated and voted on according to the country's actual institutional rules.
+Members compete for influence.
 
-## Revolutions and Government Transitions
+Leaders attempt to maintain support.
 
-Revolutions should emerge from political, economic, and social circumstances.
+Factions advocate different political directions.
 
-A revolutionary movement might develop because of economic dissatisfaction, political repression, constitutional disputes, ideological disagreements, or other factors.
+Internal disagreements can become major organizational conflicts.
 
-Its members should have individual objectives and competing visions for the future.
+A party might experience:
 
-A successful revolution should not automatically produce a predetermined government.
+- Leadership challenges.
+- Internal elections.
+- Ideological disputes.
+- Factional disagreements.
+- Coalition negotiations.
+- Organizational reforms.
+- Membership growth or decline.
+- Splits and mergers.
 
-The victorious political factions must still negotiate, establish institutions, determine leadership, and decide what the new state should become.
+The player should be able to participate in these developments through natural-language interaction and actual political processes.
 
-The resulting government might be democratic, authoritarian, monarchist, republican, or something entirely different.
+## 9.4 Elections
 
-The outcome depends on the people involved.
+Elections should be determined by the relevant country's electoral framework.
 
-**Political history should be created by political actors, not by scripted events.**
+Individual candidates should have their own ambitions, reputations, political positions, and campaign strategies.
+
+Voters should have individual political preferences influenced by their circumstances, beliefs, experiences, and available information.
+
+The simulation should support different electoral arrangements.
+
+These might include:
+
+- First-past-the-post.
+- Proportional representation.
+- Ranked voting.
+- Electoral colleges.
+- Parliamentary selection.
+- Indirect elections.
+- Other custom arrangements.
+
+Electoral systems should be determined by the country's laws and constitution.
+
+## 9.5 Legislatures
+
+Legislatures should be composed of independently simulated politicians.
+
+Each member has:
+
+- Political affiliation.
+- Individual ideology.
+- Constituency or political representation where applicable.
+- Personal ambitions.
+- Relationships with other politicians.
+- Legislative preferences.
+- Voting history.
+- Current political objectives.
+
+A party's official position should not necessarily determine every member's vote.
+
+Legislators may disagree with their leadership.
+
+They might abstain, defect, negotiate amendments, or support opposition proposals.
+
+The legislature should reflect the actual political composition of the country.
+
+## 9.6 Revolutions and Political Transformations
+
+Revolutions should emerge from the simulation rather than being triggered by a predetermined event script.
+
+Potential contributing factors include:
+
+- Political dissatisfaction.
+- Economic hardship.
+- Institutional instability.
+- Public grievances.
+- Ideological conflicts.
+- Government legitimacy.
+- Leadership disputes.
+- Constitutional crises.
+- Political repression.
+- Regional disagreements.
+
+Different groups should have different objectives.
+
+Even when several groups oppose the same government, they might disagree completely about what should replace it.
+
+A successful revolution should therefore create a new political situation, not automatically produce a predefined regime.
+
+The resulting institutions and constitution should emerge from the actual political actors and processes involved.
 
 ---
 
-# 7. A Living Economy
+# 10. THE ECONOMY — AN ENTIRE WORLD OF ECONOMIC ACTIVITY
 
 <p align="center">
   <img src="https://images.ctfassets.net/u73tyf0fa8v1/7neOEdjal2CRp8DktHhbXP/7275198ba7c65f38f57930464debcd3e/3__1_.png?fm=webp&q=75&w=1920" width="100%" alt="Victoria 3 economic artwork — visual reference">
 </p>
 
-The economy must be built from the economic activities of individuals, households, and organizations.
+The economy must be built from the economic activities of individuals, households, companies, and governments.
 
-It should not simply be a collection of national statistics.
+It should not simply consist of national statistics that change according to predefined formulas.
 
-### Economic Systems
+The objective is to simulate an interconnected economy in which economic entities make decisions and influence one another.
 
-- Individual employment, income, wealth, and consumption.
-- Businesses and corporate ownership.
-- Production and resource management.
-- Dynamic markets, prices, and wages.
-- Supply chains and industrial development.
-- Domestic and international trade.
-- Taxation and government expenditure.
-- Public debt and financial institutions.
-- Investment and capital accumulation.
-- Unemployment and economic inequality.
-- Banking and financial crises.
+## 10.1 Individuals and Households
 
-### AI-Driven Businesses
+Every individual should have their own economic circumstances.
 
-Companies should have their own identities and economic circumstances.
+These include:
 
-Their owners and executives should be capable of making independent decisions.
+- Income.
+- Savings.
+- Wealth.
+- Employment.
+- Occupation.
+- Skills.
+- Expenses.
+- Consumption.
+- Property.
+- Financial obligations.
+- Economic ambitions.
 
-Businesses should be able to:
+Households should have their own economic requirements.
 
-- Establish new branches.
-- Hire and dismiss employees.
-- Expand production.
-- Invest in infrastructure.
-- Enter new markets.
-- Negotiate contracts.
-- Compete with other businesses.
-- Respond to economic conditions.
-- Experience financial difficulties.
-- Merge, restructure, or go bankrupt.
+Employment, wages, living costs, and financial circumstances should influence individual decisions.
 
-The player should be able to establish a business through the action interface, but the business must then operate as a genuine economic entity.
+An unemployed individual might seek employment.
 
-Other individuals should also be capable of founding companies independently.
+A wealthy individual might invest in businesses.
+
+A person experiencing financial difficulties might change occupations or relocate.
+
+## 10.2 Businesses and Corporations
+
+Businesses should be genuine economic entities.
+
+Each business should possess its own:
+
+- Name.
+- Ownership.
+- Founding date.
+- Headquarters.
+- Locations.
+- Industry.
+- Financial records.
+- Employees.
+- Assets.
+- Production.
+- Revenue.
+- Expenses.
+- Debts.
+- Management.
+- Commercial objectives.
+
+Businesses should operate independently.
+
+They should be able to expand, invest, compete, hire employees, negotiate contracts, establish branches, and experience financial difficulties.
+
+A company founded by the player should function under the same rules as a company founded by another individual.
+
+The player should not receive special economic privileges.
+
+## 10.3 Corporate Development
+
+A small business might eventually become a major corporation.
+
+A company could:
+
+- Establish additional facilities.
+- Expand into new regions.
+- Hire more employees.
+- Develop new products.
+- Enter international markets.
+- Acquire other businesses.
+- Form partnerships.
+- Seek investment.
+- Restructure its operations.
+
+Its development should depend on actual economic circumstances.
+
+## 10.4 Markets and Trade
+
+Markets should respond to supply, demand, production, consumption, and trade.
+
+Countries and companies should participate in domestic and international economic activity.
+
+Economic developments should influence:
+
+- Prices.
+- Wages.
+- Employment.
+- Investment.
+- Industrial growth.
+- Government revenue.
+- Public expenditure.
+- Trade balances.
+- Financial stability.
+
+An economic crisis should have consequences beyond changing a national GDP figure.
+
+Businesses might close.
+
+Individuals might lose employment.
+
+Governments might face reduced tax revenues.
+
+Political movements might gain support.
+
+Economic developments should influence the wider world.
+
+## 10.5 Government Economics
+
+Governments should maintain their own financial records.
+
+These include:
+
+- Revenue.
+- Expenditure.
+- Taxation.
+- Public debt.
+- Government investment.
+- Infrastructure spending.
+- Public sector employment.
+- Military spending.
+- Public services.
+
+Economic policies should be determined by the country's political and legal systems.
+
+A new government might introduce different taxation policies.
+
+A constitutional transformation might reorganize the public administration.
+
+A government should not be able to spend money that it does not possess without the relevant financial consequences.
 
 ---
 
-# 8. Military and Warfare
-
-Military institutions should function as part of the wider political and economic simulation.
-
-- Individual soldiers, officers, and commanders.
-- Military hierarchies and command structures.
-- Recruitment and training.
-- Military budgets and procurement.
-- Logistics and infrastructure.
-- Strategic doctrines.
-- Morale and organizational capabilities.
-- Political influence of military institutions.
-- Relationships between military leadership and civilian government.
-
-Military commanders should possess their own personalities, objectives, professional interests, and strategic judgment.
-
-Military institutions should also be influenced by the political and constitutional structure of their respective countries.
-
-War should have consequences for the economy, population, political stability, diplomacy, and individual lives.
+# 11. MILITARY AND WARFARE
 
 <p align="center">
   <img src="https://images.ctfassets.net/u73tyf0fa8v1/6T4s3C7bX7JN9iu04x3wjZ/09874aa76d0d6fc33a5c42d85766c211/HeartsofIronIV_d-day_landing.webp?fm=webp&q=75&w=1920" width="100%" alt="Hearts of Iron IV military artwork — visual reference">
 </p>
 
+Military institutions should function as part of the wider political, economic, and social simulation.
+
+The military should not exist independently of the country that governs it.
+
+Its organization, funding, legal authority, and political position should depend on the country's institutional framework.
+
+Features should include:
+
+- Individual soldiers and officers.
+- Military careers.
+- Command hierarchies.
+- Military administration.
+- Recruitment.
+- Training.
+- Equipment.
+- Procurement.
+- Logistics.
+- Infrastructure.
+- Military budgets.
+- Organizational capabilities.
+- Doctrine.
+- Morale.
+- Civil-military relations.
+- Military influence in politics.
+
+Military commanders should possess individual personalities, professional ambitions, and independent judgment.
+
+Governments should be responsible for military policy according to their constitutional authority.
+
+Military institutions should also be capable of developing their own organizational interests.
+
+Military developments should have economic, political, diplomatic, and demographic consequences.
+
+Wars should not be isolated events.
+
+They should affect the entire country and its population.
+
 ---
 
-# 9. Diplomacy and International Relations
-
-Every country must independently pursue its own foreign policy.
-
-Countries should have their own diplomatic priorities, strategic interests, economic relationships, and political considerations.
-
-Features include:
-
-- Diplomatic negotiations.
-- International treaties.
-- Alliances and rivalries.
-- Trade agreements.
-- Diplomatic recognition.
-- International organizations.
-- Political influence.
-- Territorial disputes.
-- Changing geopolitical relationships.
-- Independent foreign policy decisions.
-
-Diplomacy should also involve individual political leaders.
-
-A relationship between two countries might be heavily influenced by the relationship between their respective leaders.
-
-A change of government could fundamentally alter a country's foreign policy.
-
-A revolution might cause existing alliances to collapse.
-
-A newly established republic might seek recognition from other countries.
-
-The international system should constantly evolve.
+# 12. DIPLOMACY AND INTERNATIONAL RELATIONS
 
 <p align="center">
   <img src="https://images.ctfassets.net/u73tyf0fa8v1/4L3yvAyCooMaDyCVwxbWuV/b594dd5a0019126403ec12697a3dc34e/4__1_.png?fm=webp&q=75&w=1920" width="100%" alt="Victoria 3 diplomatic artwork — visual reference">
 </p>
 
+Every country should independently manage its foreign relations.
+
+International politics should emerge from the interactions of countries, governments, diplomats, and political leaders.
+
+Features include:
+
+- Diplomatic negotiations.
+- International treaties.
+- Alliances.
+- Rivalries.
+- Trade agreements.
+- Diplomatic recognition.
+- International organizations.
+- Foreign investment.
+- Economic cooperation.
+- Political influence.
+- Territorial disputes.
+- Diplomatic crises.
+- International agreements.
+- Changing geopolitical circumstances.
+
+## 12.1 Independent Foreign Policy
+
+Countries should possess their own foreign policy objectives.
+
+These objectives can change depending on leadership, political ideology, economic conditions, and international circumstances.
+
+A new government might withdraw from an existing agreement.
+
+A country might seek new diplomatic partners.
+
+A government might reconsider its relationship with another country following a constitutional transformation.
+
+An alliance might weaken because of conflicting interests.
+
+Diplomatic relationships should not be permanently fixed.
+
+## 12.2 Leaders and Diplomacy
+
+Individual leaders should influence international relations.
+
+Two leaders might have a positive personal relationship despite political disagreements between their countries.
+
+Alternatively, personal hostility might complicate otherwise beneficial diplomatic relations.
+
+Diplomats should be independently simulated individuals with their own objectives and professional responsibilities.
+
+## 12.3 Treaties and Agreements
+
+Treaties should be actual legal and diplomatic records.
+
+They should contain relevant information about:
+
+- Participating countries.
+- Agreement terms.
+- Signatories.
+- Ratification requirements.
+- Effective dates.
+- Duration.
+- Obligations.
+- Amendments.
+- Withdrawal procedures.
+
+A treaty should have consequences within the simulation.
+
+If a government signs a trade agreement, the economic systems should reflect it.
+
+If an alliance is established, the diplomatic records should update.
+
+If a country withdraws from an agreement, the relevant consequences should be processed.
+
 ---
 
-# 10. A World That Never Stops Living
+# 13. SOCIETY, CULTURE, AND POPULATION
 
-The simulation should continue functioning regardless of the player's involvement.
+The world should be populated by individuals rather than abstract population numbers alone.
 
-Individuals pursue their ambitions.
+Population statistics should emerge from the actual inhabitants of the simulation.
 
-Businesses compete.
+Every person should have their own life.
 
-Governments introduce policies.
+Individuals should experience changes in age, employment, wealth, relationships, location, and social circumstances.
 
-Political parties fight for influence.
+## 13.1 Social Structure
 
-Countries negotiate.
+Society should contain different economic and social groups.
 
-Institutions change.
+These might include:
 
-People are born, grow older, develop relationships, change professions, and eventually leave their mark on history.
+- Workers.
+- Farmers.
+- Business owners.
+- Industrialists.
+- Professionals.
+- Civil servants.
+- Military personnel.
+- Religious authorities.
+- Journalists.
+- Political activists.
+- Aristocrats.
+- Other social groups.
 
-The player should be able to observe developments without necessarily participating in them.
+These groups should influence political and economic developments through their individual members and organizations.
 
-A country might undergo a revolution while the player is thousands of kilometers away.
+## 13.2 Public Opinion
 
-A businessman might establish a corporation that eventually becomes internationally influential.
+Public opinion should not be a single arbitrary number.
 
-A politician might rise to power without ever meeting the player.
+It should emerge from the population's individual beliefs and circumstances.
 
-A new political ideology might emerge and spread between countries.
+People might support or oppose a government for different reasons.
 
-The player is not the center of the universe.
+Economic conditions, political developments, personal experiences, and information should influence opinions.
 
-**The world has its own history, and the player is simply part of it.**
+Public opinion should also be capable of changing.
+
+## 13.3 Social Mobility
+
+Individuals should be capable of changing their social and economic positions.
+
+Someone might begin as an ordinary worker and eventually become a successful business owner.
+
+Another might enter public service and eventually become politically influential.
+
+Social mobility should depend on opportunities, resources, education, relationships, laws, and circumstances.
+
+## 13.4 Information and Public Discourse
+
+People should not automatically possess identical information.
+
+News, publications, political statements, and personal communications should shape what individuals know and believe.
+
+The simulation should distinguish between:
+
+- Publicly available information.
+- Private information.
+- Personal knowledge.
+- Rumors.
+- Opinions.
+- Incorrect claims.
+
+This creates opportunities for misinformation, political disagreement, conflicting narratives, and different interpretations of the same event.
 
 ---
 
-# 11. Technical Architecture and AI Integration
+# 14. INFORMATION, MEMORY, AND HISTORY
 
-The simulation must combine traditional game systems with AI-driven reasoning.
+A living world requires continuity.
 
-AI provides individual decision-making, interpretation, negotiations, and institutional reasoning.
+Individuals, organizations, and countries must remember their own histories.
 
-The simulation engine remains responsible for maintaining the actual world.
+The simulation should maintain persistent records of significant developments.
 
-This distinction is essential.
+## 14.1 Individual Memory
 
-## 11.1 The World Simulation Engine
-
-The engine maintains the authoritative state of the entire world.
-
-Responsibilities include:
-
-- Individual records and attributes.
-- Geographical information.
-- Country data.
-- Constitutional frameworks.
-- Political institutions.
-- Laws and regulations.
-- Economic calculations.
-- Business records.
-- Population and demographics.
-- Diplomatic relationships.
-- Historical events.
-- Persistent world-state changes.
-
-The engine validates every action before applying it.
-
-## 11.2 The Individual AI Layer
-
-Each individual has an independent identity and decision context.
-
-The AI receives relevant information about the individual's circumstances and determines what they might want to do.
-
-The system should distinguish between:
-
-- Routine actions, which can be handled efficiently through simulation rules.
-- Important personal decisions, which benefit from deeper AI reasoning.
-- Complex interactions, which require contextual AI processing.
-
-The long-term objective is for every individual to have their own AI-driven agency.
-
-This does not necessarily require running millions of separate language-model processes simultaneously. Individual AI identities and persistent contexts should be maintained by the simulation, with AI reasoning allocated efficiently when meaningful decisions or interactions occur.
-
-## 11.3 Country and Institutional AI
-
-Country-level AI evaluates national circumstances and coordinates institutional processes.
-
-Institutional AI handles decisions within the relevant political and administrative structures.
-
-For example, a constitutional amendment might involve:
-
-1. A proposal generated by a politician.
-2. Review by the relevant institution.
-3. Negotiations between political factions.
-4. Legislative debate.
-5. Voting according to constitutional rules.
-6. Constitutional validation.
-7. Application of the approved changes.
-8. Updating the country's actual world-state representation.
-
-The AI should never bypass the country's laws or institutional requirements simply because a request was made.
-
-## 11.4 The Action Processing System
-
-All natural-language actions should pass through a structured processing pipeline.
-
-**Player or AI intention → Interpretation → Validation → Simulation execution → World-state update → Visual feedback**
+Each individual should maintain a record of important personal experiences.
 
 For example:
 
-The player writes:
+A politician might remember:
 
-"*Establishes a company in New York.*"
+- Who supported their leadership campaign.
+- Which colleagues opposed their proposals.
+- Previous negotiations.
+- Important political agreements.
+- Personal betrayals.
+- Significant conversations.
 
-The AI identifies the intended action and extracts its relevant parameters.
+These memories should influence future decisions.
 
-The simulation checks:
+Not every minor event needs to be permanently stored.
 
-- Does the player have the necessary resources?
-- Is the intended location valid?
-- Are there legal restrictions?
-- Can the company actually be established?
+The simulation should prioritize meaningful experiences and preserve the information necessary for continuity.
 
-If valid, the engine creates the company and updates the relevant records.
+## 14.2 Institutional Memory
 
-The map, economic systems, and character information then reflect the change.
+Institutions should retain their own history.
 
-If invalid, the system explains why the action cannot be completed.
+A political party should remember previous leadership changes, electoral performance, internal disputes, and major policy decisions.
 
-This architecture ensures that AI interactions have real consequences without allowing generated text to arbitrarily overwrite the simulation.
+A parliament should maintain legislative records.
 
-## 11.5 Persistent Memory
+A court should retain relevant judicial decisions.
 
-Individual and institutional contexts must survive beyond a single conversation or simulation turn.
+A business should maintain financial and organizational history.
 
-A character should remember significant personal experiences.
+A government should maintain records of its previous administrations.
 
-A political party should retain its history and organizational identity.
+## 14.3 National History
 
-A country should maintain its constitutional and political history.
+Every country should maintain a historical record.
 
-The simulation should maintain historical records of important developments, including political transitions, economic changes, treaties, revolutions, and major individual achievements.
+This should include:
 
-The objective is continuity.
+- Founding.
+- Constitutional changes.
+- Government transitions.
+- Elections.
+- Legislative developments.
+- Major political movements.
+- Revolutions.
+- Diplomatic agreements.
+- Wars.
+- Economic developments.
+- Territorial changes.
+- National identity changes.
 
-A person should not forget an important agreement simply because the conversation ended.
+The history of a country should emerge from the events that actually occurred.
 
----
+The game should not invent historical developments that contradict the underlying simulation.
 
-# 12. Gameplay
+## 14.4 The Player's Personal Journal
 
-At the beginning of a new game, the player chooses:
+The player should also have a personal journal.
 
-- Starting year.
-- Starting country.
-- Starting geographical location.
-- Personal background.
-- Initial occupation.
-- Initial financial circumstances.
+It should record significant developments involving the player.
 
-From there, the world develops independently.
+This might include:
 
-There is no required career path.
+- Personal achievements.
+- Important conversations.
+- New relationships.
+- Business developments.
+- Political activities.
+- Elections.
+- Appointments.
+- Major decisions.
+- Historical events witnessed by the player.
 
-You can:
-
-- Build a business empire.
-- Become a politician.
-- Join an existing political party.
-- Create a political movement.
-- Campaign for public office.
-- Become a minister or head of government.
-- Attempt constitutional reform.
-- Participate in a revolution.
-- Become a military officer.
-- Pursue a diplomatic career.
-- Move to another country.
-- Establish an international corporation.
-- Build relationships with influential individuals.
-- Live an ordinary life.
-
-You are free to pursue your own objectives.
-
-The world will respond according to its own rules, institutions, and inhabitants.
+The journal should provide a personal account of the player's life inside the world.
 
 ---
 
-# 13. Development Philosophy
+# 15. THE WORLD SIMULATION
 
-Imperium is intended to be developed incrementally.
+The simulation should operate continuously.
 
-The ultimate vision is extremely ambitious, and the technical architecture must be designed to support it without compromising simulation consistency or performance.
+Individuals, institutions, companies, and countries should all develop according to their own internal processes.
 
-Development priorities:
+Time should advance through a simulation clock.
 
-1. World simulation and individual data structures.
-2. Persistent individual identities and memories.
-3. Independent individual decision-making.
-4. AI-powered character interactions.
-5. Natural-language action processing.
-6. Economic simulation and businesses.
-7. Dynamic laws and constitutional frameworks.
-8. Political institutions and independent political actors.
-9. Country-level AI and governmental decision-making.
-10. Dynamic national identities and map updates.
-11. Social movements and revolutions.
-12. Military and diplomatic systems.
-13. Large-scale population simulation.
-14. Advanced persistent world simulation.
+The current prototype uses monthly turns, but the long-term architecture should allow systems to operate at appropriate levels of detail.
 
-Features described in this README represent the intended vision and are not necessarily implemented.
+Not every individual needs to perform a complex AI reasoning operation every time the simulation advances.
+
+Routine processes can be handled through deterministic simulation rules, while important decisions, interactions, and complex situations can invoke deeper AI reasoning.
+
+This allows the simulation to scale without sacrificing the central design philosophy.
+
+## 15.1 Independent Activity
+
+The player should not have to initiate every meaningful event.
+
+The simulation should independently generate:
+
+- Political negotiations.
+- Business investments.
+- Employment changes.
+- Personal relationships.
+- Political disagreements.
+- Government decisions.
+- Legislative proposals.
+- Elections.
+- Institutional changes.
+- Diplomatic developments.
+- Economic opportunities.
+- Social movements.
+
+The world should remain active even when the player is not directly involved.
+
+## 15.2 Time and Consequences
+
+Actions should have appropriate durations.
+
+Relocating might require time.
+
+Establishing a company might require registration, investment, and recruitment.
+
+Political campaigns take time.
+
+Constitutional reforms require institutional procedures.
+
+Businesses require time to develop.
+
+The simulation should distinguish between immediate actions and long-term processes.
+
+## 15.3 Unpredictability
+
+Unpredictability should emerge from the interaction of independent entities.
+
+The game should not simply generate random events to make the world appear unpredictable.
+
+Instead, different individuals and institutions should have competing objectives and incomplete information.
+
+A government might introduce a policy that creates unexpected economic consequences.
+
+A political alliance might collapse because its members disagree.
+
+A business opportunity might cause a major individual to relocate.
+
+A constitutional reform might create new political factions.
+
+The world should produce developments that are difficult to predict because no single entity controls every relevant decision.
 
 ---
 
-# 14. Development
+# 16. THE AI ARCHITECTURE
 
-The map currently runs in the browser, with the same build intended to run inside a thin desktop shell.
+The intended architecture combines a traditional simulation engine with AI-driven reasoning.
 
-**Stack**
+The distinction between the two is extremely important.
 
-- TypeScript and Vite.
+**AI determines intentions and makes decisions. The simulation determines what actually happens.**
+
+AI must not be allowed to arbitrarily rewrite the entire world through generated text.
+
+Instead, AI should produce structured intentions and proposed actions that the simulation validates.
+
+## 16.1 World-State Engine
+
+The world-state engine is the authoritative source of truth.
+
+It stores and manages:
+
+- Individuals.
+- Countries.
+- Governments.
+- Constitutions.
+- Laws.
+- Institutions.
+- Political parties.
+- Businesses.
+- Economies.
+- Military organizations.
+- Diplomatic agreements.
+- Geographical data.
+- Relationships.
+- Historical records.
+
+Every accepted change must be reflected in the world-state engine.
+
+## 16.2 Individual AI Layer
+
+The individual AI layer handles character reasoning.
+
+It receives the relevant individual's identity, personality, memories, circumstances, relationships, and available information.
+
+It determines how the individual might respond to a situation.
+
+The output should be a structured decision rather than unrestricted text alone.
+
+For example, a politician might decide to:
+
+- Support a proposal.
+- Oppose a proposal.
+- Request negotiations.
+- Contact another politician.
+- Change party affiliation.
+- Introduce legislation.
+
+The simulation then determines whether the action is valid and executes it through the appropriate systems.
+
+## 16.3 Country AI Layer
+
+The country AI evaluates national circumstances and coordinates country-level processes.
+
+It should understand:
+
+- Constitutional authority.
+- Government composition.
+- Political conditions.
+- Economic conditions.
+- National objectives.
+- Institutional capabilities.
+- Legal limitations.
+- International relationships.
+
+It can propose national decisions, coordinate government processes, and respond to major political developments.
+
+## 16.4 Institutional AI Layer
+
+Institutional AI manages the decision-making processes of organizations.
+
+For example, a parliament AI should understand the legislature's membership, rules, procedures, and current political composition.
+
+It should be capable of processing proposals, organizing debates, and conducting votes.
+
+A political party AI should understand its leadership, factions, members, and internal objectives.
+
+A business AI should understand its financial position, management, employees, and commercial interests.
+
+## 16.5 Player Action Layer
+
+The action layer translates natural-language requests into structured simulation actions.
+
+It must identify:
+
+- The intended action.
+- The relevant individual or organization.
+- The location.
+- Required resources.
+- Applicable legal requirements.
+- Institutional authority.
+- Potential consequences.
+
+The action is then validated.
+
+If valid, the simulation executes it.
+
+If invalid, the system provides an explanation.
+
+## 16.6 Simulation Execution Layer
+
+This is where actual changes occur.
+
+The simulation execution layer is responsible for:
+
+- Creating entities.
+- Modifying existing entities.
+- Updating relationships.
+- Changing locations.
+- Establishing businesses.
+- Processing political decisions.
+- Applying laws.
+- Updating constitutions.
+- Changing governmental structures.
+- Updating geographical ownership.
+- Recording historical events.
+
+AI must not simply claim these operations were completed.
+
+They must be executed by the simulation.
+
+## 16.7 Consistency and Validation
+
+Every important operation must preserve world-state consistency.
+
+For example, if a new constitution abolishes an institution, the simulation must determine what happens to the institution's existing responsibilities.
+
+If a country changes its official name, all relevant references must be updated.
+
+If a business is created, it must receive a valid owner, location, and economic record.
+
+If an individual relocates, their geographical position must change.
+
+The simulation must prevent contradictory data.
+
+A country cannot simultaneously have two incompatible official constitutions.
+
+A person cannot occupy two mutually exclusive locations at the same time.
+
+A company cannot exist without a valid record.
+
+The world-state engine must remain authoritative.
+
+---
+
+# 17. SCALABILITY — MILLIONS OF INDIVIDUALS, WITHOUT MILLIONS OF CONSTANT AI REQUESTS
+
+The vision of independent AI identities for every person does not necessarily mean running millions of language-model processes simultaneously.
+
+That would be unnecessarily expensive and technically impractical.
+
+Instead, every individual should possess a persistent AI identity and independently maintained context.
+
+The simulation should decide when deeper reasoning is necessary.
+
+## 17.1 Persistent Identity, Efficient Reasoning
+
+Every person exists as an independent entity with:
+
+- Identity.
+- Personality.
+- Goals.
+- Beliefs.
+- Relationships.
+- Memories.
+- Knowledge.
+- Current circumstances.
+
+Their identity exists whether or not an AI model is actively processing a decision.
+
+This is an important architectural distinction.
+
+An individual should not need to have a permanently running language-model session to remain an independent character.
+
+## 17.2 Different Levels of Simulation
+
+Different activities require different levels of computational detail.
+
+**Routine simulation**
+
+Handled by conventional game logic.
+
+Examples:
+
+- Daily employment.
+- Routine financial updates.
+- Population statistics.
+- Basic movement.
+- Standard economic calculations.
+
+**Individual decision-making**
+
+Uses personality, objectives, and rules to determine routine choices.
+
+**Advanced AI reasoning**
+
+Used when an individual faces a meaningful decision or complicated situation.
+
+Examples:
+
+- Political negotiations.
+- Important personal conversations.
+- Major career decisions.
+- Strategic business decisions.
+- Leadership disputes.
+
+**Institutional reasoning**
+
+Used for complicated processes involving organizations, governments, or political institutions.
+
+Examples:
+
+- Constitutional reform.
+- Government formation.
+- Major legislative disputes.
+- Diplomatic negotiations.
+- Institutional restructuring.
+
+This approach preserves the vision of independent individuals while making the simulation technically manageable.
+
+## 17.3 Context Management
+
+AI contexts should contain relevant information rather than unnecessarily loading the entire world for every decision.
+
+An individual should receive information about:
+
+- Their own circumstances.
+- Relevant relationships.
+- Known events.
+- Applicable laws.
+- Current objectives.
+- Relevant institutional conditions.
+
+A politician does not need every personal detail of every citizen to make a decision.
+
+A country AI does not need to reason individually about every person simultaneously.
+
+Relevant information should be retrieved when needed.
+
+## 17.4 Memory Management
+
+Long-term memories should be stored separately from temporary conversational context.
+
+Important memories should persist.
+
+Less important information can be summarized.
+
+Historical records should remain available for retrieval.
+
+The system should preserve continuity without allowing individual contexts to grow indefinitely.
+
+## 17.5 AI Model Flexibility
+
+The architecture should avoid depending on a single AI provider.
+
+The AI layer should ideally support interchangeable language models.
+
+This allows experimentation with:
+
+- Local models.
+- Hosted models.
+- Different reasoning models.
+- Different model sizes.
+- Specialized models for specific tasks.
+
+The simulation engine should not depend on a particular model's proprietary response format.
+
+The AI integration layer should translate between the simulation's internal action structures and whichever model is being used.
+
+---
+
+# 18. NATURAL-LANGUAGE WORLD MUTATION
+
+One of the most ambitious objectives is allowing the player to fundamentally alter the simulation through ordinary language.
+
+This goes beyond dialogue and conventional action commands.
+
+The player should be able to describe a desired outcome, and the system should determine what would be required to accomplish it.
+
+Examples:
+
+**Geographical**
+
+"I want to relocate to Berlin."
+
+**Economic**
+
+"Establish a manufacturing company in Istanbul."
+
+**Social**
+
+"I want to organize a public meeting with local business owners."
+
+**Political**
+
+"I want to create a new political party advocating constitutional reform."
+
+**Legislative**
+
+"Introduce a proposal to amend the electoral system."
+
+**Constitutional**
+
+"I want the new constitution to establish a federal presidential republic."
+
+**Diplomatic**
+
+"Request a meeting with the neighboring country's foreign minister."
+
+**Professional**
+
+"Apply for a position within the Ministry of Finance."
+
+The action interface should understand the intended operation and coordinate the relevant systems.
+
+It should also distinguish between actions the player can personally perform and actions requiring another person's agreement, institutional approval, or legal authorization.
+
+### The World Must Remain Internally Consistent
+
+Suppose the player requests the creation of a new political party.
+
+The AI must not simply create a name and display a notification.
+
+It must create an actual organization.
+
+That organization needs:
+
+- An identity.
+- A platform.
+- A legal status.
+- Founding members.
+- Leadership.
+- Organizational structure.
+- Resources.
+- Political objectives.
+- A place within the country's political system.
+
+If the country requires party registration, the relevant process must occur.
+
+If the player requests a constitutional amendment, the amendment must go through the appropriate institutional procedures.
+
+If the player requests a new company, the economic simulation must create it.
+
+This is what makes natural-language interaction meaningful.
+
+---
+
+# 19. EMERGENT HISTORY AND HISTORICAL RECORDS
+
+The world should develop its own history.
+
+Every major event should be recorded as part of the simulation.
+
+Historical developments should not be generated independently of the actual world state.
+
+The history system should record:
+
+- Important individual achievements.
+- Political appointments.
+- Elections.
+- Government formations.
+- Government collapses.
+- Constitutional amendments.
+- New constitutions.
+- Changes of national identity.
+- Establishment of businesses.
+- Economic developments.
+- Diplomatic agreements.
+- Territorial changes.
+- Revolutions.
+- Wars.
+- Other significant developments.
+
+The historical system should allow the player to understand how the world reached its current state.
+
+For example, if a country is currently called the American Republic, its historical records should explain:
+
+- When the name was adopted.
+- Which constitution established it.
+- Which political institutions approved the change.
+- Which government was in power.
+- What events led to the transformation.
+
+The same principle applies to individuals.
+
+A politician's current position should be understandable through their actual political history.
+
+A company should have a record of its founding, ownership changes, and major developments.
+
+**The world should remember what it has experienced.**
+
+---
+
+# 20. PLAYER PROGRESSION AND PERSONAL LIFE
+
+Despite the enormous political and geopolitical scale of Imperium, the player remains an individual.
+
+The personal simulation is equally important.
+
+The player should have:
+
+- Personal finances.
+- Employment.
+- Education.
+- Skills.
+- Relationships.
+- Family.
+- Reputation.
+- Social standing.
+- Political affiliation.
+- Personal ambitions.
+- Professional opportunities.
+- Geographical location.
+
+The player should be able to build a life without necessarily pursuing political power.
+
+A successful business career should be as valid as a political career.
+
+An ordinary individual should be able to experience the world without becoming an important historical figure.
+
+## 20.1 Career Development
+
+Potential careers include:
+
+- Business owner.
+- Employee.
+- Journalist.
+- Politician.
+- Civil servant.
+- Military officer.
+- Diplomat.
+- Academic.
+- Lawyer.
+- Industrialist.
+- Other professions.
+
+Career progression should depend on circumstances, opportunities, and individual decisions.
+
+## 20.2 Relationships
+
+Relationships should be dynamic.
+
+Individuals should develop opinions about the player based on actual interactions.
+
+Relationships can improve, deteriorate, or become complicated.
+
+The player should be able to build a network of friends, professional contacts, political allies, rivals, and acquaintances.
+
+## 20.3 Reputation and Influence
+
+Reputation should emerge from the player's actual activities.
+
+Political influence, social influence, professional reputation, and financial standing should be distinguishable.
+
+A wealthy individual might have significant economic influence but little political authority.
+
+A respected journalist might have considerable public influence.
+
+A politician might possess formal authority but limited public support.
+
+These differences should matter.
+
+---
+
+# 21. EVENTS, NEWS, AND NOTIFICATIONS
+
+The simulation should communicate important developments to the player.
+
+A world that constantly changes without informing the player would be difficult to understand.
+
+Notifications should reflect actual events.
+
+Examples include:
+
+- A political party has elected a new leader.
+- A company has announced an expansion.
+- A minister has resigned.
+- Parliament has introduced a new bill.
+- A new constitution has been approved.
+- A government has collapsed.
+- A country has changed its national identity.
+- A new diplomatic agreement has been signed.
+- A business has entered bankruptcy.
+- An influential individual has died.
+- A new political movement has emerged.
+
+News should distinguish between verified events, official statements, reports, and unconfirmed information.
+
+Different newspapers and individuals should also be capable of presenting different interpretations of the same development.
+
+The player should be able to follow specific people, organizations, countries, and political developments.
+
+---
+
+# 22. USER INTERFACE AND PRESENTATION
+
+Imperium should retain the visual clarity of a traditional grand strategy game while making natural-language interaction its defining feature.
+
+The interface should not feel like a generic chatbot placed on top of a map.
+
+The map, profiles, political systems, and AI conversations must feel like different parts of one unified simulation.
+
+## 22.1 Main Screen
+
+The main screen should provide:
+
+- Geographical map.
+- Simulation clock.
+- Player information.
+- Current location.
+- Important notifications.
+- Access to the AI action interface.
+- Access to country and character information.
+- Relevant world statistics.
+
+## 22.2 Character Interface
+
+Selecting an individual should open their profile.
+
+The profile should provide contextual information and direct access to their conversation interface.
+
+## 22.3 AI Action Interface
+
+The action interface should be readily accessible.
+
+It should allow the player to describe actions without having to navigate through multiple menus.
+
+The interface should clearly communicate:
+
+- What action was interpreted.
+- Which systems are involved.
+- Whether the action is possible.
+- Whether additional approval is required.
+- What actually happened.
+- What consequences followed.
+
+## 22.4 Country Interface
+
+The country interface should display the country's actual identity, constitution, government, political landscape, laws, economy, and institutions.
+
+Its contents should be dynamic.
+
+If the country changes its political structure, the interface should change accordingly.
+
+## 22.5 History Interface
+
+A historical interface should provide an organized timeline of important events.
+
+The player should be able to inspect individual histories, country histories, and major world developments.
+
+---
+
+# 23. DEVELOPMENT PRINCIPLES
+
+The project should be developed incrementally.
+
+The final vision is extremely ambitious, and attempting to implement every system simultaneously would make development unnecessarily difficult.
+
+The architecture should be designed around the intended long-term simulation, while individual features are introduced progressively.
+
+### Principle 1: The Simulation Is the Source of Truth
+
+AI-generated text is not authoritative world data.
+
+Every accepted change must be validated and executed by the simulation.
+
+### Principle 2: Every Entity Has Independent Agency
+
+Individuals, organizations, institutions, and countries should maintain their own identities and objectives.
+
+### Principle 3: Avoid Hardcoded Historical Outcomes
+
+Historical starting conditions are acceptable.
+
+Predetermined future developments should not define the simulation.
+
+### Principle 4: Everything Must Be Connected
+
+Political decisions should affect institutions.
+
+Laws should affect individuals and businesses.
+
+Economic developments should influence society.
+
+Constitutional changes should affect the government.
+
+Diplomatic changes should affect international relations.
+
+The different systems should not operate as disconnected minigames.
+
+### Principle 5: Natural Language Should Be a Genuine Interface
+
+Players should be able to interact with the simulation through ordinary language.
+
+The system should not require every possible action to be represented by a separate button.
+
+### Principle 6: Preserve Historical Continuity
+
+Important changes must be recorded.
+
+Individuals, institutions, and countries should maintain persistent histories.
+
+### Principle 7: Support Unforeseen Developments
+
+The architecture should support new political organizations, constitutions, laws, institutional arrangements, and economic entities.
+
+The simulation should not be restricted to a small collection of predefined templates.
+
+---
+
+# 24. TECHNICAL IMPLEMENTATION
+
+The current project uses a lightweight web-based architecture.
+
+The long-term simulation should continue to separate rendering, world-state management, simulation logic, and AI reasoning.
+
+## Current Stack
+
+- TypeScript.
+- Vite.
 - Canvas 2D for geographical rendering.
-- Seeded world generation.
 - JSON-based world data.
+- Seeded world generation.
 - Tauri for desktop distribution.
 
-### Run locally
+The map is rendered independently of the underlying simulation data.
+
+This separation allows the simulation to grow without requiring the geographical renderer to understand every internal game mechanic.
+
+## 24.1 World Data
+
+The current world generator produces `src/world/world.json`.
+
+The same seed generates the same initial world.
+
+The existing geographical foundation uses Natural Earth data.
+
+The current world contains approximately:
+
+- 180 countries.
+- 3,100 first-level provinces.
+- 1,000 towns.
+
+The current starting world uses January 2026 borders.
+
+The long-term objective is to expand the world-state model considerably beyond its current implementation.
+
+## 24.2 Data Architecture
+
+The world should be represented through structured, interconnected entities.
+
+Important entity categories include:
+
+- Person.
+- Country.
+- Constitution.
+- Law.
+- Government.
+- Institution.
+- Political party.
+- Political movement.
+- Business.
+- Household.
+- Province.
+- City.
+- Military organization.
+- Diplomatic agreement.
+- Historical event.
+
+Entities should have stable identifiers.
+
+Relationships between entities should be explicitly represented.
+
+For example:
+
+A person belongs to a political party.
+
+A political party operates within a country.
+
+A country contains provinces.
+
+A company operates in a city.
+
+A constitution defines governmental institutions.
+
+A government consists of individuals occupying institutional positions.
+
+These relationships must remain consistent when entities change.
+
+## 24.3 AI Integration
+
+The AI integration should be modular.
+
+It should be possible to replace one model with another without rewriting the simulation.
+
+The integration layer should support structured outputs and tool-based interactions.
+
+AI should return proposed operations in a format that the simulation understands.
+
+The simulation then validates and executes those operations.
+
+## 24.4 Save and Load
+
+The current prototype uses browser storage and JSON export/import.
+
+The long-term simulation should preserve:
+
+- World state.
+- Individual identities.
+- Individual memories.
+- Relationships.
+- Businesses.
+- Political institutions.
+- Constitutions.
+- Laws.
+- Government records.
+- Historical developments.
+- Player progress.
+
+A saved world should be able to resume without losing its historical continuity.
+
+## 24.5 Desktop
+
+The desktop build uses Tauri and the system webview.
+
+The same application bundle should support both browser and desktop execution.
+
+This keeps the project lightweight and allows the simulation architecture to remain independent of the desktop shell.
+
+---
+
+# 25. CURRENT DEVELOPMENT AND EXISTING FEATURES
+
+The following describes the existing prototype rather than the entire intended vision.
+
+## Current Project
+
+The map runs in the browser.
+
+The desktop application uses the same web build.
+
+The current prototype includes:
+
+- Interactive geographical map.
+- Province and city selection.
+- Individual character generation.
+- Character profiles.
+- Personality and motivation attributes.
+- Monthly simulation.
+- Basic economic simulation.
+- Political parties.
+- Basic political institutions.
+- Legislative processes.
+- Political movements.
+- Military simulation.
+- Diplomacy.
+- Individual relationships.
+- Personal player progression.
+- Save and load.
+- JSON export and import.
+- Separate 1846 United States and Mexico scenario.
+
+The current character simulation uses rule-based decisions.
+
+The advanced independent AI architecture described throughout this README represents the intended direction of development, not a claim that every person already has a continuously reasoning language model.
+
+## Current Controls
+
+- The clock at the top controls simulation speed.
+- Space pauses and resumes simulation.
+- Drag to pan the map.
+- Scroll to zoom.
+- Select provinces, towns, and individuals.
+- Use the People panel to filter displayed characters.
+- Use the available world panels to inspect the simulation.
+- Save and Load use browser storage.
+- Export and Import use JSON files.
+- The console exposes the `imperium` object for development checks.
+
+## Current Development Commands
 
 ```bash
 npm install
@@ -890,86 +2624,377 @@ npm run build
 npm run world
 ```
 
+For the 1846 scenario:
+
+```bash
+npm run dev:1845
+npm run build:1845
+```
+
+For the desktop build:
+
+```bash
+npm run tauri build
+```
+
 The browser build is available at:
 
 https://generalerwin.github.io/imperium/
 
-### Current Implementation
+---
 
-The existing prototype includes:
+# 26. ROADMAP
 
-- Interactive geographical map.
-- Individual character generation.
-- Basic personality and motivation systems.
-- Monthly simulation.
-- Economic simulation.
-- Political parties and institutions.
-- Basic legislative processes.
-- Rule-based individual decision-making.
-- Social relationships.
-- Military and diplomatic simulation.
-- Save and load functionality.
-- Separate 1846 United States and Mexico scenario.
+The following roadmap describes the intended development direction.
 
-The current character simulation uses rule-based decisions. Replacing and expanding these systems with AI-driven individual reasoning is part of the long-term development vision.
+It distinguishes foundational systems from the more advanced features required to realize the full vision.
+
+## Phase I — Simulation Foundations
+
+- [x] Project foundation.
+- [x] Browser application.
+- [x] Desktop application.
+- [x] Interactive geographical map.
+- [x] World generation.
+- [x] Individual character data.
+- [x] Basic character behavior.
+- [x] Monthly simulation.
+- [x] Basic economy.
+- [x] Political foundations.
+- [x] Save and load.
+
+## Phase II — Individual Simulation
+
+- [ ] Expanded individual identity system.
+- [ ] Independent personality and motivation models.
+- [ ] Persistent individual memory.
+- [ ] Advanced relationships.
+- [ ] Independent individual objectives.
+- [ ] Autonomous individual activity.
+- [ ] Individual knowledge and information access.
+- [ ] AI-driven character decision-making.
+- [ ] AI-powered character conversations.
+- [ ] Independent communication between characters.
+
+## Phase III — Natural-Language Interaction
+
+- [ ] Unified AI action interface.
+- [ ] Natural-language action interpretation.
+- [ ] Structured action generation.
+- [ ] Action validation.
+- [ ] Simulation execution pipeline.
+- [ ] Multi-step actions.
+- [ ] Contextual error handling.
+- [ ] Persistent action history.
+- [ ] AI-to-simulation integration.
+- [ ] Consistent world-state updates.
+
+## Phase IV — Dynamic Economy
+
+- [ ] Expanded individual economic simulation.
+- [ ] Independent businesses.
+- [ ] Business ownership.
+- [ ] Corporate management.
+- [ ] Dynamic employment.
+- [ ] Production and consumption.
+- [ ] Markets and supply chains.
+- [ ] Investment.
+- [ ] Corporate expansion.
+- [ ] Economic competition.
+- [ ] Business AI.
+- [ ] Advanced financial simulation.
+
+## Phase V — Political Systems
+
+- [ ] Expanded political parties.
+- [ ] Independent party leadership.
+- [ ] Internal party factions.
+- [ ] Political negotiations.
+- [ ] Advanced elections.
+- [ ] Individual legislative voting.
+- [ ] Dynamic coalitions.
+- [ ] Political movements.
+- [ ] Government formation.
+- [ ] Government transitions.
+- [ ] Constitutional amendments.
+- [ ] Constitutional conventions.
+- [ ] Revolutionary political transitions.
+
+## Phase VI — Dynamic Countries
+
+- [ ] Structured constitutional framework.
+- [ ] Dynamic legal systems.
+- [ ] Country AI.
+- [ ] Institutional AI.
+- [ ] Dynamic governmental structures.
+- [ ] Dynamic national identity.
+- [ ] Country renaming.
+- [ ] Dynamic national flags.
+- [ ] Custom governmental systems.
+- [ ] Custom political institutions.
+- [ ] Constitutional validation.
+- [ ] Automatic world-map updates.
+- [ ] Country-wide world-state consistency.
+
+## Phase VII — International Simulation
+
+- [ ] Advanced diplomacy.
+- [ ] Independent foreign policy.
+- [ ] International negotiations.
+- [ ] Treaty systems.
+- [ ] Diplomatic recognition.
+- [ ] International organizations.
+- [ ] Advanced military institutions.
+- [ ] Dynamic geopolitical relationships.
+
+## Phase VIII — Living World
+
+- [ ] Advanced demographic simulation.
+- [ ] Independent social organizations.
+- [ ] Information and news systems.
+- [ ] Advanced public opinion.
+- [ ] Historical records.
+- [ ] Persistent institutional memory.
+- [ ] Autonomous world events.
+- [ ] Advanced individual life simulation.
+- [ ] Large-scale AI orchestration.
+- [ ] Performance optimization.
+
+The roadmap is a development direction, not a guarantee of implementation dates.
 
 ---
 
-# 15. The Ultimate Goal
+# 27. WHAT IMPERIUM SHOULD NEVER BECOME
 
-Imperium is not intended to be another grand strategy game where the player controls a country through menus and predefined actions.
+Several design decisions are fundamental to the project's identity.
 
-It is intended to be a complete simulated world.
+Imperium should never become:
 
-A world where every individual has their own mind.
+**A chatbot with a map attached.**
 
-Where politicians have ambitions beyond their positions.
+AI conversations must have actual consequences in the simulation.
 
-Where governments can collapse and entirely new political systems can emerge.
+**A traditional grand strategy game with AI-generated descriptions.**
 
-Where countries can rewrite their constitutions, change their national identities, and transform their institutions.
+The AI must participate in decision-making rather than merely narrating predefined events.
 
-Where companies are created, grow, compete, and fail.
+**A game where every character exists to obey the player.**
 
-Where conversations have consequences.
+Every individual must have independent agency.
 
-Where the player can interact with almost anything through natural language.
+**A game where countries are permanently restricted to predefined political systems.**
 
-Where an individual can rise from an ordinary citizen to a position of extraordinary influence, or remain completely insignificant while history unfolds around them.
+Constitutions, laws, governments, and national identities must be capable of changing.
 
-Most importantly, where the player is never guaranteed to get what they want.
+**A game where every political development is scripted.**
 
-You cannot simply tell a politician to support you and expect them to agree.
+Political events should emerge from the actual circumstances and decisions of the people involved.
 
-You cannot tell a country to change its constitution and expect it to happen without the necessary political process.
+**A game where the AI can invent successful actions without executing them.**
 
-You cannot declare yourself a leader and expect everyone to recognize your authority.
+The underlying simulation must validate every meaningful operation.
 
-Everything must emerge through the actual simulation.
+**A game where the player is automatically the most important person in the world.**
 
-Every individual has their own will.
+Influence must emerge from actual achievements, authority, relationships, and circumstances.
 
-Every institution has its own rules.
-
-Every country has its own identity.
-
-Every action has consequences.
-
-And nothing is guaranteed.
-
-**There is no predefined history. There is only the world, its people, and what they collectively make of it.**
+These principles should guide every major architectural and gameplay decision.
 
 ---
 
-# Image Credits
+# 28. THE ULTIMATE VISION
 
-Images currently included are visual references from other games, not screenshots of Imperium.
+The ultimate ambition for Imperium is to create something considerably more expansive than a conventional strategy game.
 
-- [Victoria 3 — Paradox Interactive](https://www.paradoxinteractive.com/games/victoria-3/about)
-- [Crusader Kings III — Paradox Interactive](https://www.paradoxinteractive.com/games/crusader-kings-iii/about)
-- [Hearts of Iron IV — Paradox Interactive](https://www.paradoxinteractive.com/games/hearts-of-iron-iv/about)
+Imagine starting in a world containing hundreds of countries, thousands of cities, millions of individuals, and countless independent organizations.
 
-All referenced artwork belongs to its respective copyright holders.
+Every individual has their own mind.
+
+Every politician has their own ambitions.
+
+Every business has its own interests.
+
+Every political party has its own internal disagreements.
+
+Every institution has its own responsibilities and limitations.
+
+Every country has its own constitution, laws, political landscape, and national identity.
+
+Now imagine being able to interact with all of it through natural language.
+
+You select a person and speak to them.
+
+Their AI understands who they are, what they want, what they know, and how they perceive you.
+
+You make a proposal.
+
+They decide whether to accept it.
+
+You establish a company.
+
+The economic simulation creates it.
+
+You relocate to another city.
+
+Your geographical position changes.
+
+You establish a political organization.
+
+It becomes an actual entity with members, leadership, finances, and objectives.
+
+A revolution occurs in another country.
+
+Its political factions compete to establish a new government.
+
+A new congress is formed.
+
+Its independently simulated members negotiate and approve a new constitution.
+
+The country adopts an entirely new national identity.
+
+Its name changes.
+
+Its flag changes.
+
+Its institutions change.
+
+Its laws change.
+
+Its political landscape changes.
+
+The map changes.
+
+Its history records the transformation.
+
+And the rest of the world reacts.
+
+Meanwhile, millions of other individuals continue pursuing their own objectives.
+
+Some support the new government.
+
+Some oppose it.
+
+Some leave the country.
+
+Some attempt to establish businesses.
+
+Some become politically active.
+
+Some remain completely uninterested.
+
+The player does not control any of these people.
+
+They are all living their own lives.
+
+## The Possibilities Should Be Practically Unlimited
+
+The simulation should not require developers to anticipate every possible political organization, constitution, business, institution, or personal ambition.
+
+It should provide a sufficiently flexible foundation that these entities can be created, modified, and developed through the simulation itself.
+
+The player should not be restricted to choosing between five predefined political parties.
+
+They should be able to establish entirely new organizations.
+
+The player should not be restricted to selecting from ten predefined constitutional systems.
+
+They should be able to participate in the creation of entirely new constitutional arrangements.
+
+The player should not be restricted to selecting a business from a predefined list.
+
+They should be able to establish and develop actual companies.
+
+The player should not be restricted to a handful of predefined interactions.
+
+They should be able to communicate naturally with individuals and describe their intentions to the simulation.
+
+This does not mean abandoning rules or consistency.
+
+It means creating a flexible simulation in which the possibilities emerge from interconnected systems rather than a fixed collection of scripted scenarios.
+
+## A World That Exists Without You
+
+Perhaps the most important aspect of the entire project is that the world must continue to exist independently.
+
+You might spend ten years building a business.
+
+During those ten years:
+
+- Governments might change.
+- Elections might take place.
+- Political parties might split.
+- New companies might emerge.
+- Economic crises might develop.
+- Countries might change their constitutions.
+- International alliances might collapse.
+- New political movements might appear.
+- People might rise to positions of influence.
+
+You are not responsible for any of these developments.
+
+You are simply experiencing a world that continues to evolve.
+
+You could become a historically significant individual.
+
+You could become an influential politician.
+
+You could become extremely wealthy.
+
+You could fail.
+
+You could spend your entire life in an ordinary occupation.
+
+The simulation does not need to reward you with importance.
+
+Your story is one of millions.
+
+---
+
+# 29. FINAL DESIGN PRINCIPLE
+
+Imperium is built around one fundamental idea:
+
+**Everything in the world should have its own existence, and everything that happens should have a real consequence.**
+
+Every person has their own AI, their own identity, their own will, and their own ambitions.
+
+Every country has its own AI, constitution, laws, government, political landscape, and national identity.
+
+Every organization has its own objectives and internal structure.
+
+Every institution operates according to its own rules.
+
+The player interacts with this world through conversations and natural-language actions.
+
+The AI interprets intentions, makes independent decisions, negotiates, and coordinates processes.
+
+The simulation validates those decisions and actually changes the world.
+
+Countries can fundamentally transform.
+
+Institutions can be created or abolished.
+
+Laws can be introduced or repealed.
+
+Constitutions can be rewritten.
+
+Businesses can be established.
+
+People can move, change careers, develop relationships, and pursue ambitions.
+
+The map, the economy, the political systems, and the historical records must all reflect what actually happens.
+
+There should be no predetermined outcome that the simulation is forced to reach.
+
+There should be no universal obedience to the player.
+
+There should be no artificial guarantee of success.
+
+There should be no separation between what the AI says happened and what the simulation actually records.
+
+**The world must be alive.**
+
+Not because it generates convincing dialogue, but because its inhabitants independently make decisions that change the world around them.
 
 ---
 
@@ -977,7 +3002,15 @@ All referenced artwork belongs to its respective copyright holders.
 
 # IMPERIUM: MR. MINISTER
 
-*A living world. Independent minds. Infinite possibilities.*
+### MILLIONS OF MINDS. ONE LIVING WORLD. NO PREWRITTEN HISTORY.
+
+*Every person has a will.*
+
+*Every country has an identity.*
+
+*Every institution has a purpose.*
+
+*Every action has consequences.*
 
 **History belongs to everyone.**
 
