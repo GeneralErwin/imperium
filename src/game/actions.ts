@@ -21,7 +21,8 @@ const KEYWORDS: Record<string, ActionKind> = {
 
 export function parseAction(text: string): ActionKind | null {
   const lower = text.toLowerCase();
-  for (const key of Object.keys(KEYWORDS)) {
+  const keys = Object.keys(KEYWORDS).sort((a, b) => b.length - a.length);
+  for (const key of keys) {
     if (lower.includes(key)) return KEYWORDS[key];
   }
   return null;

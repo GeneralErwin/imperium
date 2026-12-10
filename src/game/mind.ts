@@ -28,9 +28,9 @@ class MindPool {
   private file: File | null = null;
 
   constructor() {
-    const params = new URLSearchParams(location.search);
+    const params = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
     this.tiny = params.get('model') === 'tiny';
-    const stored = Number(localStorage.getItem(STORE_SIZE) ?? '');
+    const stored = typeof localStorage !== 'undefined' ? Number(localStorage.getItem(STORE_SIZE) ?? '') : NaN;
     const wanted = Number(params.get('minds') ?? (Number.isFinite(stored) && stored > 0 ? stored : 1));
     this.size = Math.min(3, Math.max(1, wanted));
   }

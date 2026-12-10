@@ -9,6 +9,7 @@ import { stepArmy, stepEconomy, stepSociety } from './economy';
 import { stepBusinesses, businessAI } from './business';
 import { stepDiplomacy, foreignPolicyAI } from './diplomacy';
 import { recordHistory, publishNews, remember, addObjective } from './memory';
+import { talkTo } from './conversation';
 import { stepMarket } from './market';
 import { stepOrganizations } from './organizations';
 import { stepDemographics } from './demographics';
@@ -554,10 +555,39 @@ export class Simulation {
     return this.state.player.meetingMonth === this.state.month;
   }
 
+  talkToPerson(id: number, text: string): void {
+    void talkTo(this.state, id, text);
+  }
+
   proposeAmendment(countryId: number, text: string): void {
     const c = this.state.countries[countryId];
     if (!c) return;
     (c.amendments ??= []).push(text);
+  }
+
+  runNaturalAction(text: string): string[] {
+    const s = this.state;
+    s.actionHistory = s.actionHistory ?? [];
+    const parts = text.split(/[,;]+/).map((p) => p.trim()).filter(Boolean);
+    const keywords: Record<string, string> = {
+      work: 'work', study: 'study', rest: 'rest', meet: 'mingle', mingle: 'mingle',
+      party: 'partywork', campaign: 'campaign', stand: 'stand', bill: 'bill',
+      business: 'business', invest: 'invest', rally: 'rally', lead: 'lead', raise: 'raise'
+    };
+    const results: string[] = [];
+    for (const part of parts) {
+      const lower = part.toLowerCase();
+      let kind: string | null = null;
+      const keys = Object.keys(keywords).sort((a, b) => b.length - a.length);
+      for (const k of keys) if (lower.includes(k)) { kind = keywords[k]; break; }
+      if (!kind) { results.push(`Could not understand: ${part}`); continue; }
+      const r = this.doAction(kind as any);
+      results.push(r);
+      s.actionHistory.push(`${this.label()}: ${part} -> ${r}`);
+    }
+    if (s.actionHistory.length > 200) s.actionHistory.splice(0, s.actionHistory.length - 200);
+    this.onTick?.();
+    return results;
   }
 
   createBusiness(name: string, sector: string, capital: number): string {

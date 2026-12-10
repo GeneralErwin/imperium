@@ -10,7 +10,7 @@ import { tierName } from '../game/town';
 import { warOf } from '../game/worldsim';
 import { cityById, formatNumber } from '../world/data';
 
-type Tab = 'people' | 'town' | 'meetings' | 'journal' | 'congress' | 'country';
+type Tab = 'people' | 'town' | 'meetings' | 'journal' | 'congress' | 'country' | 'world';
 type LogFilter = 'life' | 'headlines';
 
 export interface PanelHandlers {
@@ -75,6 +75,7 @@ export class NationPanel {
     if (this.tab === 'meetings') return this.meetings();
     if (this.tab === 'journal') return this.journal();
     if (this.tab === 'congress') return this.congress();
+    if (this.tab === 'world') return this.worldTab();
     return this.country(this.sim.playerCountry());
   }
 
@@ -376,6 +377,45 @@ export class NationPanel {
       </div>`;
   }
 
+  // ------------------------------------------------------------ world tab
+
+  private worldTab(): string {
+    const state = this.sim.state;
+    const markets = state.countries
+      .slice(0, 6)
+      .map((c) => `<li><b>${this.sim.world.countries[c.id].name}</b> - prices ${Math.round(c.prices)}, wages ${fmtMoney(c.wages)}, unemployment ${fmtPercent(c.unemployment)}</li>`)
+      .join('');
+    const orgs = (state.movements ?? [])
+      .map((m) => `<li><b>${m.name}</b> - ${m.demand} (strength ${Math.round(m.strength * 100)}%)</li>`)
+      .join('');
+    const history = (state.actionHistory ?? []).slice(-10).reverse().map((h) => `<li>${h}</li>`).join('');
+    return `
+      <div class="tab-section">
+        <h3 class="tab-title">Markets</h3>
+        <ul class="event-list">${markets || '<li class="empty">No data.</li>'}</ul>
+      </div>
+      <div class="tab-section">
+        <h3 class="tab-title">Organizations and movements</h3>
+        <ul class="event-list">${orgs || '<li class="empty">Quiet.</li>'}</ul>
+      </div>
+      <div class="tab-section">
+        <h3 class="tab-title">Talk to someone</h3>
+        <div class="offer-row">
+          <input id="conv-person" type="number" min="0" value="${state.player.characterId}" />
+          <input id="conv-text" type="text" placeholder="Say something" />
+          <button id="conv-send" class="ghost">Send</button>
+        </div>
+      </div>
+      <div class="tab-section">
+        <h3 class="tab-title">Describe an action</h3>
+        <div class="offer-row">
+          <input id="action-text" type="text" placeholder="work, study, rest..." />
+          <button id="action-run" class="ghost">Run</button>
+        </div>
+        <ul class="event-list">${history || '<li class="empty">No actions yet.</li>'}</ul>
+      </div>`;
+  }
+
   // ------------------------------------------------------------ wiring
 
   private wire(): void {
@@ -466,6 +506,24 @@ export class NationPanel {
     const warButton = this.body.querySelector<HTMLButtonElement>('#declare-war');
     if (warButton) {
       warButton.addEventListener('click', () => this.sim.declareWar());
+    }
+
+    const convSend = this.body.querySelector<HTMLButtonElement>('#conv-send');
+    const convPerson = this.body.querySelector<HTMLInputElement>('#conv-person');
+    const convText = this.body.querySelector<HTMLInputElement>('#conv-text');
+    if (convSend && convPerson && convText) {
+      convSend.addEventListener('click', () => {
+        const id = Number(convPerson.value);
+        if (Number.isFinite(id)) { this.sim.talkToPerson(id, convText.value); this.render(); }
+      });
+    }
+
+    const actionRun = this.body.querySelector<HTMLButtonElement>('#action-run');
+    const actionText = this.body.querySelector<HTMLInputElement>('#action-text');
+    if (actionRun && actionText) {
+      actionRun.addEventListener('click', () => {
+        if (actionText.value.trim()) this.sim.runNaturalAction(actionText.value);
+      });
     }
   }
 }

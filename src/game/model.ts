@@ -216,6 +216,7 @@ export interface GameState {
   wars: War[];
   relations: Record<string, number>;
     treaties: string[];
+  actionHistory?: string[];
   businesses?: Business[];
   history?: HistoryEntry[];
   news?: NewsEntry[];
