@@ -13,6 +13,7 @@ import { proposeAmendment, rewriteConstitution, validateConstitution, setLaw, st
 import { signTreaty, recognize } from './diplomacy';
 import { talkTo } from './conversation';
 import { stepMarket, stepSupplyChain } from './market';
+import { stepInstitutions } from './constitution';
 import { stepOrganizations, ensureSocialOrgs, ensureInternationalOrgs, createInternationalOrg as makeOrg } from './organizations';
 import { stepDemographics, socialMobility } from './demographics';
 import { stepAutonomy } from './autonomy';
@@ -248,7 +249,12 @@ export class Simulation {
 
     for (const country of s.countries) {
       stepMarket(country, this.rng);
-      stepSupplyChain(country, this.rng);
+      const tradeLines = stepSupplyChain(country, s.countries, this.rng);
+      for (const text of tradeLines) this.log('world', text, home);
+    }
+    for (const country of s.countries) {
+      const inst = stepInstitutions(country, this.world.countries[country.id ?? 0]?.name ?? 'A country');
+      for (const text of inst) this.log('nation', text, home);
     }
     const countryOf = (personId: number) => this.world.characters[personId]?.countryId ?? 0;
     for (const text of stepBusinesses(s, this.rng, countryOf)) this.log('world', text, home);
@@ -492,7 +498,7 @@ export class Simulation {
       case 'business': {
         const cost = Math.max(300, 3000 + lawEffects(country).businessCost);
         player.money -= cost;
-        const firm = makeBusiness(s, player.characterId, city ? `${city.name} Workshop` : 'Your Workshop', 'craft', cost, character.countryId);
+        const firm = makeBusiness(s, player.characterId, city ? `${city.name} Workshop` : 'Your Workshop', 'craft', cost, character.countryId, character.cityId);
         firm.cityId = character.cityId;
         player.business += cost;
         message = `You rent a workshop in ${city?.name ?? 'town'} and register ${firm.name}. It becomes part of the town economy.`;
@@ -809,7 +815,7 @@ export class Simulation {
     const cost = capital + lawEffects(this.playerCountry()).businessCost;
     if (player.money < cost) return 'Not enough money.';
     player.money -= cost;
-    const b = makeBusiness(s, player.characterId, name, sector, cost, character.countryId);
+    const b = makeBusiness(s, player.characterId, name, sector, cost, character.countryId, character.cityId);
     b.cityId = character.cityId;
     player.business += cost;
     this.log('personal', `You start ${name} in ${cityById.get(character.cityId)?.name ?? 'town'}: ${sector}, $${Math.round(cost).toLocaleString('en-US')} in firm capital.`, character.countryId);

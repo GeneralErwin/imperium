@@ -35,6 +35,7 @@ const SUPPLY_ICON: Record<string, string> = {
 export interface PanelHandlers {
   onCountry: (id: number) => void;
   onPerson: (id: number) => void;
+  onBusiness?: (id: number) => void;
 }
 
 function row(label: string, value: string): string {
@@ -568,6 +569,7 @@ export class NationPanel {
       const city = b.cityId != null ? (cityById.get(b.cityId)?.name ?? '') : '';
       return `<div class="world-card${b.ownerId === pid ? ' is-home' : ''}">
         <div class="world-card-top"><span class="world-card-name">${b.name}</span><span class="world-card-tag">${b.sector}${b.ownerId === pid ? ' - yours' : ''}</span></div>
+        <button class="link" data-business="${b.id}">Show on map</button>
         <div class="world-card-line">${city ? city + ' - ' : ''}${b.employees} hands - capital ${fmtMoney(b.capital)} - ${b.months} months old</div>
         ${meterRow('Profit', 50 + profitPct, '%')}
       </div>`;
@@ -596,6 +598,13 @@ export class NationPanel {
       button.addEventListener('click', () => {
         const id = Number(button.getAttribute('data-person'));
         if (Number.isFinite(id)) this.handlers.onPerson(id);
+      });
+    });
+
+    this.body.querySelectorAll<HTMLButtonElement>('[data-business]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const id = Number(button.getAttribute('data-business'));
+        if (Number.isFinite(id)) this.handlers.onBusiness?.(id);
       });
     });
 

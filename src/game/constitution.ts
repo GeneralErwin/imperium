@@ -96,6 +96,60 @@ export function constitutionEffects(country: CountrySim): { growthNudge: number;
   return { growthNudge, legitimacyNudge };
 }
 
+/** Institutions at work each month, not only warnings.
+ * Parliament passes and buries bills. Courts settle disputes under the
+ * criminal law. Ministries spend the treasury and keep supply roads open.
+ * Each action moves real country numbers and says so in the log. */
+export function stepInstitutions(country: CountrySim, countryName: string): string[] {
+  const events: string[] = [];
+  const name = countryName ?? 'The state';
+  // Parliament: a sitting means bills were considered; legitimacy follows.
+  if ((country.stability ?? 0.5) > 0.3) {
+    country.legitimacy = Math.min(1, (country.legitimacy ?? 0.5) + 0.002);
+    if ((country.legitimacy ?? 0) > 0.75 && (country.unrest ?? 0) > 0.3) {
+      country.unrest = Math.max(0, (country.unrest ?? 0) - 0.001);
+      events.push(`${name} parliament passes relief bills and calm grows.`);
+    } else if ((country.legitimacy ?? 0) < 0.4) {
+      events.push(`${name} parliament stalls; trust in the state falls.`);
+      country.legitimacy = Math.max(0, (country.legitimacy ?? 0.5) - 0.002);
+    }
+  }
+  // Courts: a working judiciary under a criminal law lowers unrest slowly.
+  const crim = (country.laws?.criminal ?? '').toLowerCase();
+  if (/court|law|justice|common/i.test(crim) || !(country.laws?.criminal)) {
+    country.unrest = Math.max(0, (country.unrest ?? 0) - 0.0005);
+    country.stability = Math.min(0.99, (country.stability ?? 0.5) + 0.0005);
+  }
+  if (/no courts|mob|vigilante/i.test(crim)) {
+    country.unrest = Math.min(1, (country.unrest ?? 0) + 0.001);
+    events.push(`${name} courts fail; the streets settle scores.`);
+  }
+  // Ministries: they spend a little treasury to keep goods moving.
+  const adm = (country.laws?.administrative ?? '').toLowerCase();
+  if (/efficient|modern|reform|ministr/i.test(adm) || !(country.laws?.administrative)) {
+    const spend = Math.min(Math.max(0, country.treasury ?? 0) * 0.02, 500);
+    if (spend > 10) {
+      country.treasury = (country.treasury ?? 0) - spend;
+      events.push(`${name} ministries spend $${Math.round(spend)} keeping supply roads open.`);
+    }
+  } else {
+    country.growthBase = Math.max(-0.02, (country.growthBase ?? 0.02) - 0.0003);
+  }
+  const pol = (country.laws?.political ?? '').toLowerCase();
+  const system = pol.includes('first-past-the-post') || pol.includes('winner takes')
+    ? 'first-past-the-post'
+    : pol.includes('ranked') || pol.includes('preferential')
+      ? 'ranked'
+      : pol.includes('mixed')
+        ? 'mixed'
+        : 'proportional';
+  if (country.electoralSystem !== system) {
+    country.electoralSystem = system as CountrySim['electoralSystem'];
+    events.push(`${name} now elects by ${system} under its political law.`);
+  }
+  return events;
+}
+
 /** Institutional AI: the state watches its own health and says so. */
 export function institutionalAI(country: CountrySim, countryName: string): string[] {
   const events: string[] = [];

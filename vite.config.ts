@@ -17,6 +17,25 @@ export default defineConfig(({ command }) => ({
       // out of the bundle. The dev server reads the GGUF straight from the
       // project folder; the build only ships the small wasm.
       name: 'local-mind-assets',
+      configurePreviewServer(server) {
+        server.middlewares.use((req, res, next) => {
+          const url = (req.url ?? '').split('?')[0];
+          const stripped = url.replace(/^\/imperium(?=\/|$)/, '');
+          if (stripped === `/models/${MODEL}`) {
+            if (!fs.existsSync(MODEL)) {
+              res.statusCode = 404;
+              res.end('model missing');
+              return;
+            }
+            const stat = fs.statSync(MODEL);
+            res.setHeader('Content-Type', 'application/octet-stream');
+            res.setHeader('Content-Length', String(stat.size));
+            fs.createReadStream(MODEL).pipe(res);
+            return;
+          }
+          next();
+        });
+      },
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
           const url = (req.url ?? '').split('?')[0];

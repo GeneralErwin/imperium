@@ -3,8 +3,16 @@ import { scaleOf, worldToScreen, type Camera } from './camera';
 
 export type Layer = 'all' | 'friends' | 'one' | 'none';
 export interface Selection {
-  kind: 'province' | 'city' | 'character' | 'country';
+  kind: 'province' | 'city' | 'character' | 'country' | 'business';
   id: number;
+}
+
+export interface FirmMark {
+  id: number;
+  x: number;
+  y: number;
+  name: string;
+  own: boolean;
 }
 
 export interface ViewState {
@@ -13,6 +21,7 @@ export interface ViewState {
   selected: Selection | null;
   layer: Layer;
   focusId: number | null;
+  firms?: FirmMark[];
 }
 
 export interface FrameStats {
@@ -420,6 +429,7 @@ export class MapRenderer {
     };
 
     this.drawCityMarks(cam, s, free);
+    this.drawFirmMarks(view, s, cam);
     const drawn = this.drawCharacters(view, s, cam) + this.drawPersonalMarkers(view, s, cam, now);
     this.drawProvinceLabels(cam, s, free);
     this.drawCountryLabels(cam, s, free);
@@ -609,6 +619,39 @@ export class MapRenderer {
         ctx.strokeText(c.name, sx + dx, sy);
         ctx.fillStyle = c.capital ? 'rgba(42,32,20,0.95)' : 'rgba(56,44,28,0.88)';
         ctx.fillText(c.name, sx + dx, sy);
+      }
+    }
+  }
+
+  private drawFirmMarks(view: ViewState, s: number, cam: Camera): void {
+    const firms = view.firms ?? [];
+    if (!firms.length) return;
+    const { ctx } = this;
+    this.applyScreenTransform();
+    const selectedId = view.selected?.kind === 'business' ? view.selected.id : -1;
+    const hoverId = view.hover?.kind === 'business' ? view.hover.id : -1;
+    for (const firm of firms) {
+      const [sx, sy] = worldToScreen(cam, s, this.viewW, this.viewH, firm.x, firm.y);
+      if (sx < -20 || sy < -20 || sx > this.viewW + 20 || sy > this.viewH + 20) continue;
+      const own = firm.own;
+      const active = firm.id === selectedId || firm.id === hoverId;
+      // A small gold-roofed square offset from the town mark so firm and
+      // town stay two different things the player can click.
+      const ox = 7;
+      const oy = -7;
+      ctx.beginPath();
+      ctx.moveTo(sx + ox, sy + oy - 4.5);
+      ctx.lineTo(sx + ox + 5, sy + oy);
+      ctx.lineTo(sx + ox, sy + oy + 4.5);
+      ctx.lineTo(sx + ox - 5, sy + oy);
+      ctx.closePath();
+      ctx.fillStyle = own ? '#14655a' : 'rgba(20,101,90,0.85)';
+      ctx.fill();
+      ctx.strokeStyle = active ? '#e8b64c' : 'rgba(246,239,220,0.95)';
+      ctx.lineWidth = active ? 2 : 1.1;
+      ctx.stroke();
+      if (own || active) {
+        this.chip(sx + ox + 8, sy + oy - 9, firm.name, '#f6efdc', '#3b3125', own ? 'rgba(20,101,90,0.9)' : 'rgba(140,96,30,0.8)');
       }
     }
   }

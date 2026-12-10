@@ -48,6 +48,10 @@ export interface SupplyGood {
   supply: number;
   demand: number;
   price: number;
+  /** Goods this one needs in order to be made (ironworks need coal and timber). */
+  inputs?: string[];
+  /** Amount brought in from a surplus country this month. */
+  imports?: number;
 }
 
 export interface InternationalOrg {
@@ -179,6 +183,8 @@ export interface CountrySim {
   doctrine?: string;
   logistics?: number;
   readiness?: number;
+  /** How seats are won: set by regime and political law. */
+  electoralSystem?: 'proportional' | 'first-past-the-post' | 'ranked' | 'mixed';
   publicOpinion?: number;
   coalition?: number[];
 }

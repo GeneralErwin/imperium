@@ -97,6 +97,35 @@ function focusOnCharacter(id: number, zoom = 40): void {
   cam.zoom = Math.max(cam.zoom, zoom);
 }
 
+function firmMarks() {
+  const pid = sim.state.player.characterId;
+  const marks = [];
+  for (const b of sim.state.businesses ?? []) {
+    const city = b.cityId !== undefined ? cityById.get(b.cityId) : undefined;
+    if (city) {
+      marks.push({ id: b.id, x: city.x, y: city.y, name: b.name, own: b.ownerId === pid });
+      continue;
+    }
+    const owner = world.characters[b.ownerId];
+    if (owner) marks.push({ id: b.id, x: owner.x, y: owner.y, name: b.name, own: b.ownerId === pid });
+  }
+  return marks;
+}
+
+function focusOnBusiness(id: number): void {
+  const firm = (sim.state.businesses ?? []).find((b) => b.id === id);
+  if (!firm) return;
+  const city = firm.cityId !== undefined ? cityById.get(firm.cityId) : undefined;
+  const owner = world.characters[firm.ownerId];
+  const anchor = city ?? owner;
+  if (anchor) {
+    centerOn(cam, anchor.x, anchor.y);
+    cam.zoom = Math.max(cam.zoom, 25);
+  }
+  state.selected = { kind: 'business', id };
+  refreshInspect();
+}
+
 function flash(text: string): void {
   saveState.textContent = text;
   window.setTimeout(() => {
@@ -129,7 +158,8 @@ const nation = new NationPanel($<HTMLElement>('nation-panel'), sim, {
     focusOnCharacter(id, 30);
     state.selected = { kind: 'character', id };
     refreshInspect();
-  }
+  },
+  onBusiness: (id) => focusOnBusiness(id)
 });
 
 function refreshAll(): void {
@@ -286,9 +316,27 @@ $<HTMLElement>('import-game').addEventListener('click', () => {
 
 // ---------------------------------------------------------------- picking
 
+function businessAt(wx: number, wy: number, s: number): Selection | null {
+  const tol = 11 / s;
+  let best: Selection | null = null;
+  let bestD = tol * tol;
+  for (const mark of firmMarks()) {
+    const dx = mark.x + 7 / s - wx;
+    const dy = mark.y - 7 / s - wy;
+    const d = dx * dx + dy * dy;
+    if (d < bestD) {
+      bestD = d;
+      best = { kind: 'business', id: mark.id };
+    }
+  }
+  return best;
+}
+
 function pickAt(sx: number, sy: number): Selection | null {
   const s = scaleOf(cam, renderer.width, renderer.height, world.width, world.height);
   const [wx, wy] = screenToWorld(cam, s, renderer.width, renderer.height, sx, sy);
+  const firmHit = businessAt(wx, wy, s);
+  if (firmHit) return firmHit;
 
   const charTol = 9 / s;
   let best: Selection | null = null;
@@ -327,6 +375,12 @@ function pickAt(sx: number, sy: number): Selection | null {
 }
 
 function tooltipText(sel: Selection): string {
+  if (sel.kind === 'business') {
+    const firm = (sim.state.businesses ?? []).find((b) => b.id === sel.id);
+    if (!firm) return '';
+    const city = firm.cityId !== undefined ? cityById.get(firm.cityId) : undefined;
+    return `<strong>${firm.name}</strong><small>${firm.sector}${city ? ' - ' + city.name : ''} - ${firm.employees} hands</small>`;
+  }
   if (sel.kind === 'character') {
     const c = world.characters[sel.id];
     const person = sim.state.people[c.id];
@@ -475,7 +529,8 @@ function frame(now: number): void {
       hover: state.hover,
       selected: state.selected,
       layer: state.layer,
-      focusId: state.focusId
+      focusId: state.focusId,
+      firms: firmMarks()
     },
     now
   );
@@ -531,7 +586,8 @@ requestAnimationFrame(frame);
         hover: state.hover,
         selected: state.selected,
         layer: state.layer,
-        focusId: state.focusId
+        focusId: state.focusId,
+        firms: firmMarks()
       },
       performance.now()
     )

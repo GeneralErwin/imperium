@@ -3,6 +3,7 @@
 // caller through `countryOf` so this module needs no world import cycle.
 
 import type { Business, GameState } from './model';
+import { SECTOR_INPUTS } from './market';
 
 export function stepBusinesses(
   state: GameState,
@@ -18,9 +19,21 @@ export function stepBusinesses(
     if (!country) continue;
     const owner = state.people[b.ownerId];
     // A hand makes more than his wage; capital adds a little output too.
+    // Input costs follow the goods this sector needs; a shortage of any one
+    // raises costs and can turn a profit into a loss for that month.
+    const inputs = SECTOR_INPUTS[b.sector.toLowerCase()] ?? SECTOR_INPUTS['workshop'];
+    let inputCost = 0;
+    for (const goodName of inputs) {
+      const good = (country.supplies ?? []).find((g) => g.name === goodName);
+      if (good) inputCost += good.price * 10;
+    }
+    const shortage = (country.supplies ?? []).some(
+      (g) => inputs.includes(g.name) && g.supply < g.demand * 0.7
+    );
     b.revenue = Math.max(0, b.capital * 0.03 + b.employees * country.wages * 1.3);
     const wages = b.employees * country.wages;
-    const upkeep = b.capital * 0.005;
+    const upkeep = b.capital * 0.005 + inputCost;
+    if (shortage) b.capital = Math.max(0, b.capital - Math.round(b.capital * 0.01));
     b.profit = b.revenue - wages - upkeep;
     b.capital = Math.max(0, b.capital + b.profit);
     b.months++;
@@ -51,12 +64,14 @@ export function createBusiness(
   name: string,
   sector: string,
   capital: number,
-  countryId?: number
+  countryId?: number,
+  cityId?: number
 ): Business {
   countryId ??= 0;
   const business: Business = {
     id: state.nextBusinessId ?? 1,
     countryId,
+    cityId,
     ownerId,
     name,
     sector,

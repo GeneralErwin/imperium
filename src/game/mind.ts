@@ -9,7 +9,7 @@ export type MindState = 'off' | 'loading' | 'ready' | 'error';
 type Listener = () => void;
 
 export const MODEL_FILE = 'qwen2.5-1.5b-instruct-q4_k_m.gguf';
-export const MODEL_URL = `/models/${MODEL_FILE}`;
+export const MODEL_URL = `${import.meta.env.BASE_URL}models/${MODEL_FILE}`;
 export const MODEL_REPO = 'Qwen/Qwen2.5-1.5B-Instruct-GGUF';
 
 const STORE_ON = 'imperium.mind.on';

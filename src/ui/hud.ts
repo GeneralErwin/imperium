@@ -101,7 +101,34 @@ function characterCard(c: Character, sim?: Simulation): string {
     ${c.player ? '' : `<button class="link" data-focus="${c.id}">Show only this person on the map</button>`}`;
 }
 
+function businessCard(firm: import('../game/model').Business, sim?: Simulation): string {
+  const owner = world.characters[firm.ownerId];
+  const city = firm.cityId !== undefined ? cityById.get(firm.cityId) : undefined;
+  const country = countryById.get(firm.countryId);
+  const goods = (sim?.state.countries[firm.countryId]?.supplies ?? [])
+    .map((g) => `${g.name} $${Math.round(g.price)}`)
+    .join(', ');
+  return `
+    <div class="kicker">${country?.name ?? '?'}${firm.ownerId === sim?.state.player.characterId ? ', your firm' : ''}</div>
+    <h3>${firm.name}</h3>
+    <dl>
+      ${row('Owner', owner?.name ?? `Person ${firm.ownerId}`)}
+      ${row('Town', city?.name ?? 'No town on record')}
+      ${row('Sector', firm.sector)}
+      ${row('Capital', fmtMoney(firm.capital))}
+      ${row('Employees', String(firm.employees))}
+      ${row('Revenue this month', fmtMoney(firm.revenue))}
+      ${row('Profit this month', fmtMoney(firm.profit))}
+      ${row('Months open', String(firm.months))}
+      ${goods ? row('Input prices', goods) : ''}
+    </dl>`;
+}
+
 export function selectionCard(sel: Selection, sim?: Simulation): string {
+  if (sel.kind === 'business') {
+    const firm = (sim?.state.businesses ?? []).find((b) => b.id === sel.id);
+    return firm ? businessCard(firm, sim) : '';
+  }
   if (sel.kind === 'character') {
     const c = world.characters[sel.id];
     return c ? characterCard(c, sim) : '';
@@ -117,6 +144,7 @@ export function selectionCard(sel: Selection, sim?: Simulation): string {
 export function selectionTitle(sel: Selection): string {
   if (sel.kind === 'character') return 'Person';
   if (sel.kind === 'city') return 'City';
+  if (sel.kind === 'business') return 'Business';
   return 'Province';
 }
 

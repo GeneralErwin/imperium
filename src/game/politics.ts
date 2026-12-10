@@ -72,19 +72,70 @@ export function stepParties(state: GameState, c: CountrySim, rng: Rng): string[]
   return events;
 }
 
+export function electoralSystemOf(c: CountrySim): 'proportional' | 'first-past-the-post' | 'ranked' | 'mixed' {
+  if (c.electoralSystem) return c.electoralSystem;
+  const pol = (c.laws?.political ?? '').toLowerCase();
+  if (pol.includes('first-past-the-post') || pol.includes('winner takes')) return 'first-past-the-post';
+  if (pol.includes('ranked') || pol.includes('preferential')) return 'ranked';
+  if (pol.includes('mixed')) return 'mixed';
+  return 'proportional';
+}
+
 export function runElection(state: GameState, c: CountrySim, rng: Rng): string {
   const parties = partiesOf(state, c);
   normalizeSupport(parties);
+  const system = electoralSystemOf(c);
 
-  const exact = parties.map((p) => ({ party: p, value: p.support * c.seatsTotal }));
-  let given = 0;
-  const seats = exact.map((e) => {
-    const whole = Math.floor(e.value);
-    given += whole;
-    return { party: e.party, seats: whole, rest: e.value - whole };
-  });
-  seats.sort((a, b) => b.rest - a.rest);
-  for (let i = 0; i < c.seatsTotal - given && seats.length; i++) seats[i % seats.length].seats++;
+  let seats: Array<{ party: Party; seats: number }>;
+  if (system === 'first-past-the-post') {
+    // Winner takes the most local seats: big parties gain, small ones lose.
+    seats = parties.map((p) => ({ party: p, seats: Math.round(Math.pow(p.support, 1.7) * c.seatsTotal) }));
+    const total = seats.reduce((s, x) => s + x.seats, 0) || 1;
+    const scaled = seats.map((s) => ({ party: s.party, seats: Math.round((s.seats / total) * c.seatsTotal) }));
+    let given = scaled.reduce((s, x) => s + x.seats, 0);
+    const winnerFirst = [...scaled].sort((a, b) => b.party.support - a.party.support)[0];
+    if (winnerFirst) winnerFirst.seats += c.seatsTotal - given;
+    seats = scaled;
+    if (given < 0) {
+      const loser = [...scaled].sort((a, b) => a.party.support - b.party.support)[0];
+      if (loser) loser.seats = Math.max(0, loser.seats + (c.seatsTotal - given));
+    }
+  } else if (system === 'ranked') {
+    // Second preferences lift the most liked compromise parties.
+    const closenessBonus = parties.map((p) => {
+      const dist = parties.reduce((s, o) => s + (Math.abs(o.econ - p.econ) + Math.abs(o.social - p.social)), 0) / Math.max(1, parties.length);
+      return { party: p, weight: p.support * (1 + (140 - dist) / 800) };
+    });
+    const totalWeight = closenessBonus.reduce((s, x) => s + x.weight, 0) || 1;
+    seats = closenessBonus.map((x) => ({ party: x.party, seats: Math.round((x.weight / totalWeight) * c.seatsTotal) }));
+    const diff = c.seatsTotal - seats.reduce((s, x) => s + x.seats, 0);
+    const top = [...seats].sort((a, b) => b.party.support - a.party.support)[0];
+    if (top) top.seats += diff;
+  } else {
+    const exact = parties.map((p) => ({ party: p, value: p.support * c.seatsTotal }));
+    let given = 0;
+    const prSeats = exact.map((e) => {
+      const whole = Math.floor(e.value);
+      given += whole;
+      return { party: e.party, seats: whole, rest: e.value - whole };
+    });
+    prSeats.sort((a, b) => b.rest - a.rest);
+    for (let i = 0; i < c.seatsTotal - given && prSeats.length; i++) prSeats[i % prSeats.length].seats++;
+    seats = prSeats.map((s) => ({ party: s.party, seats: s.seats }));
+    if (system === 'mixed') {
+      // Half the seats are local winner-takes-all, half proportional.
+      const fptp = parties.map((p) => ({ party: p, seats: Math.round(Math.pow(p.support, 1.7) * (c.seatsTotal / 2)) }));
+      const total = fptp.reduce((s, x) => s + x.seats, 0) || 1;
+      const scaledHalf = Math.round(c.seatsTotal / 2);
+      for (const f of fptp) {
+        const target = seats.find((s) => s.party.id === f.party.id);
+        if (target) target.seats = Math.round(target.seats / 2) + Math.round((f.seats / total) * scaledHalf);
+      }
+      const diff = c.seatsTotal - seats.reduce((s, x) => s + x.seats, 0);
+      const top = [...seats].sort((a, b) => b.party.support - a.party.support)[0];
+      if (top) top.seats += diff;
+    }
+  }
 
   for (const s of seats) s.party.seats = s.seats;
 
@@ -122,7 +173,7 @@ export function runElection(state: GameState, c: CountrySim, rng: Rng): string {
   const coalitionText = coalition.length > 1 ? ` Coalition with ${coalition.length - 1} partner${coalition.length > 2 ? 's' : ''}.` : '';
   const changed = previous.id !== winner.id ? ' Power changes hands.' : ' The government keeps its majority.';
   const turnout = clamp(0.55 + c.legitimacy * 0.35 - rng.next() * 0.08, 0.3, 0.95);
-  return `${winner.name} wins the election with ${winner.seats} of ${c.seatsTotal} seats.${coalitionText} Turnout ${Math.round(
+  return `${winner.name} wins the election by ${system} with ${winner.seats} of ${c.seatsTotal} seats.${coalitionText} Turnout ${Math.round(
     turnout * 100
   )}%.${changed}`;
 }
