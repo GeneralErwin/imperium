@@ -9,7 +9,7 @@ import type { GameState, InternationalOrg, SocialOrg } from './model';
 
 export type { InternationalOrg, SocialOrg };
 
-const SOCIAL_KINDS = ['Trade union', 'Church group', 'Merchants guild', 'Sports club', 'Newspaper circle', 'Charity'] as const;
+const SOCIAL_KINDS = ['Trades union', 'Church group', 'Merchants guild', 'Sports club', 'Newspaper circle', 'Charity'] as const;
 
 export function ensureSocialOrgs(state: GameState, rng: { next: () => number }): SocialOrg[] {
   const orgs = (state.socialOrgs ??= []);
@@ -65,7 +65,7 @@ export function stepOrganizations(state: GameState, rng?: { next: () => number; 
     org.influence = clamp(org.influence + (c.unrest - 0.5) * 0.004 + rand.gauss() * 0.002, 0.02, 0.95);
     org.members = Math.max(10, Math.round(org.members * (1 + (org.influence - 0.5) * 0.01)));
     // Organised people calm or stir their country a little.
-    if (org.kind === 'Trade union' && c.unemployment > 0.12) {
+    if (org.kind === 'Trades union' && c.unemployment > 0.12) {
       c.unrest = clamp(c.unrest + 0.0015, 0, 1);
     } else if (org.kind === 'Charity') {
       c.unrest = clamp(c.unrest - 0.001, 0, 1);

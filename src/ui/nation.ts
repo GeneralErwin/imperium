@@ -386,11 +386,12 @@ export class NationPanel {
       .slice(0, 6)
       .map((c) => `<li><b>${this.sim.world.countries[c.id].name}</b> - prices ${Math.round(c.prices)}, wages ${fmtMoney(c.wages)}, unemployment ${fmtPercent(c.unemployment)}</li>`)
       .join('');
+    const home = this.sim.playerCountry().id;
     const orgs = [
-      ...(state.organizations ?? []).map((o: any) => `<li><b>${o.name}</b> - ${o.purpose} (influence ${Math.round((o.influence ?? 0) * 100)}%, ${o.members.length} members)</li>`),
-      ...(state.socialOrgs ?? []).slice(0, 8).map((o: any) => `<li><b>${o.name}</b> - ${o.kind} in ${this.sim.world.countries[o.countryId]?.name ?? '?'}, ${o.members} members</li>`),
-      ...(state.movements ?? []).map((m) => `<li><b>${m.name}</b> - ${m.demand} (strength ${Math.round(m.strength * 100)}%)</li>`)
-    ].join('');
+      ...(state.organizations ?? []).slice(0, 6).map((o: any) => `<li><b>${o.name}</b> - ${o.purpose} (influence ${Math.round((o.influence ?? 0) * 100)}%, ${o.members.length} members)</li>`),
+      ...(state.socialOrgs ?? []).filter((o: any) => o.countryId === home).slice(0, 6).map((o: any) => `<li><b>${o.name}</b> - ${o.kind}, ${o.members} members</li>`),
+      ...(state.movements ?? []).filter((m) => m.countryId === home).slice(0, 6).map((m) => `<li><b>${m.name}</b> - ${m.demand} (strength ${Math.round(m.strength * 100)}%)</li>`)
+    ].filter(Boolean).join('');
     const supplies = this.sim.playerCountry().supplies ?? [];
     const supplyRows = supplies
       .map((g) => `<li><b>${g.name}</b> - supply ${Math.round(g.supply)}, demand ${Math.round(g.demand)}, price ${Math.round(g.price)}</li>`)
@@ -407,7 +408,7 @@ export class NationPanel {
         <ul class="event-list">${markets || '<li class="empty">No data.</li>'}</ul>
       </div>
       <div class="tab-section">
-        <h3 class="tab-title">Organizations and movements</h3>
+        <h3 class="tab-title">Organizations at home</h3>
         <ul class="event-list">${orgs || '<li class="empty">Quiet.</li>'}</ul>
       </div>
       <div class="tab-section">
