@@ -8,6 +8,7 @@ import { cessionLeft, cessionNames, scenarioWarActive } from '../game/scenario';
 import { mind, MODEL_FILE } from '../game/mind';
 import { tierName } from '../game/town';
 import { warOf } from '../game/worldsim';
+import { commandReadiness } from '../game/military';
 import { cityById, formatNumber } from '../world/data';
 
 type Tab = 'people' | 'town' | 'meetings' | 'journal' | 'congress' | 'country' | 'world';
@@ -385,9 +386,20 @@ export class NationPanel {
       .slice(0, 6)
       .map((c) => `<li><b>${this.sim.world.countries[c.id].name}</b> - prices ${Math.round(c.prices)}, wages ${fmtMoney(c.wages)}, unemployment ${fmtPercent(c.unemployment)}</li>`)
       .join('');
-    const orgs = (state.movements ?? [])
-      .map((m) => `<li><b>${m.name}</b> - ${m.demand} (strength ${Math.round(m.strength * 100)}%)</li>`)
+    const orgs = [
+      ...(state.organizations ?? []).map((o: any) => `<li><b>${o.name}</b> - ${o.purpose} (influence ${Math.round((o.influence ?? 0) * 100)}%, ${o.members.length} members)</li>`),
+      ...(state.socialOrgs ?? []).slice(0, 8).map((o: any) => `<li><b>${o.name}</b> - ${o.kind} in ${this.sim.world.countries[o.countryId]?.name ?? '?'}, ${o.members} members</li>`),
+      ...(state.movements ?? []).map((m) => `<li><b>${m.name}</b> - ${m.demand} (strength ${Math.round(m.strength * 100)}%)</li>`)
+    ].join('');
+    const supplies = this.sim.playerCountry().supplies ?? [];
+    const supplyRows = supplies
+      .map((g) => `<li><b>${g.name}</b> - supply ${Math.round(g.supply)}, demand ${Math.round(g.demand)}, price ${Math.round(g.price)}</li>`)
       .join('');
+    const armyRow = (() => {
+      const c = this.sim.playerCountry();
+      return `<li><b>Army</b> - ${formatNumber(Math.round(c.army))} soldiers, ${c.doctrine ?? 'defensive'} doctrine, readiness ${Math.round(commandReadiness(c) * 100)}%, logistics ${Math.round((c.logistics ?? 0.5) * 100)}%</li>`;
+    })();
+    const convo = state.log.filter((e) => e.kind === 'personal').slice(-6).reverse().map((e) => `<li>${e.text}</li>`).join('');
     const history = (state.actionHistory ?? []).slice(-10).reverse().map((h) => `<li>${h}</li>`).join('');
     return `
       <div class="tab-section">
@@ -397,6 +409,15 @@ export class NationPanel {
       <div class="tab-section">
         <h3 class="tab-title">Organizations and movements</h3>
         <ul class="event-list">${orgs || '<li class="empty">Quiet.</li>'}</ul>
+      </div>
+      <div class="tab-section">
+        <h3 class="tab-title">Food, cloth and iron at home</h3>
+        <ul class="event-list">${supplyRows || '<li class="empty">No word yet.</li>'}</ul>
+        <ul class="event-list">${armyRow}</ul>
+      </div>
+      <div class="tab-section">
+        <h3 class="tab-title">Last words to you</h3>
+        <ul class="event-list">${convo || '<li class="empty">Nobody has spoken yet.</li>'}</ul>
       </div>
       <div class="tab-section">
         <h3 class="tab-title">Talk to someone</h3>

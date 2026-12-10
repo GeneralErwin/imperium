@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { stepMilitary } from '../src/game/military';
+import { stepMilitary, commandReadiness, setDoctrine } from '../src/game/military';
 
 describe('military', () => {
   it('steps military and returns events', () => {
@@ -7,5 +7,10 @@ describe('military', () => {
     const events = stepMilitary(state, { next: () => 0.5, gauss: () => 0 });
     expect(Array.isArray(events)).toBe(true);
     expect(state.countries[0].army).toBeGreaterThanOrEqual(1000);
+    expect(state.countries[0].doctrine).toBeDefined();
+    expect(state.countries[0].logistics).toBeDefined();
+    expect(commandReadiness(state.countries[0])).toBeGreaterThanOrEqual(0);
+    setDoctrine(state.countries[0], 'offensive');
+    expect(state.countries[0].doctrine).toBe('offensive');
   });
 });

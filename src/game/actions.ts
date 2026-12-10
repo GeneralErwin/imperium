@@ -28,6 +28,14 @@ export function parseAction(text: string): ActionKind | null {
   return null;
 }
 
+/** Split a sentence of requests into steps: "work, then rest; then study". */
+export function splitActionText(text: string): string[] {
+  return text
+    .split(/[,;]+|\bthen\b|\band then\b/i)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
 export interface ActionStep {
   kind: ActionKind;
   note: string;

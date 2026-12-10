@@ -1,12 +1,20 @@
 // Independent businesses: ownership, monthly production and simple AI.
+// A world character's country comes from the world data, passed in by the
+// caller through `countryOf` so this module needs no world import cycle.
 
 import type { Business, GameState } from './model';
 
-export function stepBusinesses(state: GameState, rng: { next: () => number; chance: (p: number) => boolean }): string[] {
+export function stepBusinesses(
+  state: GameState,
+  rng: { next: () => number; chance: (p: number) => boolean },
+  countryOf?: (personId: number) => number
+): string[] {
   const events: string[] = [];
   const businesses = state.businesses ?? (state.businesses = []);
   for (const b of businesses) {
     const country = state.countries[b.countryId];
+    // Keep the record honest if the owner moved or the country was guessed.
+    if (countryOf) b.countryId = countryOf(b.ownerId);
     if (!country) continue;
     const owner = state.people[b.ownerId];
     b.revenue = Math.max(0, b.capital * 0.02 + b.employees * country.wages * 0.5);
@@ -36,10 +44,10 @@ export function createBusiness(
   ownerId: number,
   name: string,
   sector: string,
-  capital: number
+  capital: number,
+  countryId?: number
 ): Business {
-  const owner = state.people[ownerId];
-  const countryId = owner ? 0 : 0;
+  countryId ??= 0;
   const business: Business = {
     id: state.nextBusinessId ?? 1,
     countryId,
@@ -57,18 +65,58 @@ export function createBusiness(
   return business;
 }
 
-export function businessAI(state: GameState, rng: { next: () => number; chance: (p: number) => boolean }): string[] {
+export function businessAI(
+  state: GameState,
+  rng: { next: () => number; chance: (p: number) => boolean },
+  countryOf?: (personId: number) => number
+): string[] {
   const events: string[] = [];
-  const people = state.people;
-  for (let i = 0; i < people.length; i++) {
-    const p = people[i];
-    if (!p || p.savings < 5000 || (p.memory?.length ?? 0) < 0) continue;
+  const businesses = state.businesses ?? [];
+  const owned = new Set(businesses.map((b) => b.ownerId));
+  const sectors = ['craft', 'trade', 'food', 'ironwork', 'shipping', 'cloth'];
+  for (let i = 0; i < state.people.length; i++) {
+    const p = state.people[i];
+    if (!p || p.savings < 5000 || owned.has(i)) continue;
     if (rng.chance(0.002)) {
       const name = `Workshop of ${i}`;
-      createBusiness(state, i, name, 'craft', 1000);
-      p.savings -= 1000;
+      const capital = 1000;
+      createBusiness(state, i, name, sectors[Math.floor(rng.next() * sectors.length)], capital, countryOf?.(i) ?? 0);
+      p.savings -= capital;
+      owned.add(i);
       events.push(`A new business opens: ${name}.`);
     }
   }
+  // Expansion: a profitable firm buys machines and hires.
+  for (const b of businesses) {
+    if (b.profit > b.capital * 0.05 && rng.chance(0.03)) {
+      b.capital += Math.round(b.profit * 0.4);
+      b.employees += 1;
+      events.push(`${b.name} expands.`);
+    }
+  }
+  // Competition: firms in the same sector and country squeeze each other.
+  const bySector = new Map<string, Business[]>();
+  for (const b of businesses) {
+    const key = `${b.countryId}:${b.sector}`;
+    const list = bySector.get(key) ?? [];
+    list.push(b);
+    bySector.set(key, list);
+  }
+  for (const list of bySector.values()) {
+    if (list.length < 2) continue;
+    const sortedFirms = [...list].sort((x, y) => y.profit - x.profit);
+    const weakest = sortedFirms[sortedFirms.length - 1];
+    if (weakest.profit < 0 && rng.chance(0.1)) {
+      weakest.capital = Math.max(0, weakest.capital - Math.round(weakest.capital * 0.05));
+      events.push(`${weakest.name} loses ground to rivals.`);
+    }
+  }
   return events;
+}
+
+export function investInBusiness(state: GameState, businessId: number, amount: number): string {
+  const b = (state.businesses ?? []).find((x) => x.id === businessId);
+  if (!b) return 'No such business.';
+  b.capital += amount;
+  return `${b.name} takes the investment.`;
 }

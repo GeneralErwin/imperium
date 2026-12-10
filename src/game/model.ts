@@ -43,6 +43,33 @@ export interface Party {
   factions: Faction[];
 }
 
+export interface SupplyGood {
+  name: string;
+  supply: number;
+  demand: number;
+  price: number;
+}
+
+export interface InternationalOrg {
+  id: number;
+  name: string;
+  members: number[];
+  purpose: string;
+  influence: number;
+  resolutions?: string[];
+  votes?: Record<number, boolean>;
+  sanctions?: number[];
+}
+
+export interface SocialOrg {
+  id: number;
+  countryId: number;
+  name: string;
+  kind: string;
+  members: number;
+  influence: number;
+}
+
 export interface Bill {
   id: number;
   countryId: number;
@@ -53,6 +80,7 @@ export interface Bill {
   monthsLeft: number;
   support: number;
   against: number;
+  votes?: Record<number, boolean>;
 }
 
 export interface Movement {
@@ -147,6 +175,12 @@ export interface CountrySim {
   constitution?: string;
   amendments?: string[];
   laws?: Record<string, string>;
+  supplies?: SupplyGood[];
+  doctrine?: string;
+  logistics?: number;
+  readiness?: number;
+  publicOpinion?: number;
+  coalition?: number[];
 }
 
 export interface PlayerState {
@@ -210,6 +244,8 @@ export interface DiplomaticRelation {
   opinion: number;
   treaty: string | null;
   recognized: boolean;
+  trade?: number;
+  sanctioned?: boolean;
 }
 
 export interface GameState {
@@ -225,7 +261,8 @@ export interface GameState {
   relations: Record<string, number>;
     treaties: string[];
   actionHistory?: string[];
-  organizations?: any[];
+  organizations?: InternationalOrg[];
+  socialOrgs?: SocialOrg[];
   businesses?: Business[];
   history?: HistoryEntry[];
   news?: NewsEntry[];
@@ -240,6 +277,9 @@ export interface GameState {
   nextWarId: number;
   nextBusinessId?: number;
   nextOrgId?: number;
+  nextSocialOrgId?: number;
+  pendingActions?: string[];
+  actionQueue?: string[];
   /** Province id to country id, kept when land changes hands. */
   territory?: Record<number, number>;
   lastWar?: { a: number; b: number; winner: number; loser: number; month: number };

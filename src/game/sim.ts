@@ -9,11 +9,15 @@ import { stepArmy, stepEconomy, stepSociety } from './economy';
 import { stepBusinesses, businessAI } from './business';
 import { stepDiplomacy, foreignPolicyAI } from './diplomacy';
 import { recordHistory, publishNews, remember, addObjective } from './memory';
+import { proposeAmendment, rewriteConstitution, validateConstitution, setLaw } from './constitution';
+import { signTreaty, recognize } from './diplomacy';
 import { talkTo } from './conversation';
-import { stepMarket } from './market';
-import { stepOrganizations, createInternationalOrg as makeOrg } from './organizations';
-import { stepDemographics } from './demographics';
+import { stepMarket, stepSupplyChain } from './market';
+import { stepOrganizations, ensureSocialOrgs, createInternationalOrg as makeOrg } from './organizations';
+import { stepDemographics, socialMobility } from './demographics';
 import { stepAutonomy } from './autonomy';
+import { parseAction, splitActionText } from './actions';
+import { setDoctrine, type Doctrine } from './military';
 import { stepMilitary } from './military';
 import { orchestrateAI } from './orchestration';
 import { hasElections, monthLabel, type CountrySim, type GameState, type Office } from './model';
@@ -24,7 +28,8 @@ import {
   runElection,
   stepBills,
   stepMovements,
-  stepParties
+  stepParties,
+  stepPartyLeadership
 } from './politics';
 import { clamp, Rng } from './rng';
 import { applyTerritory, buyCession, declareWarOnMexico, stepScenario } from './scenario';
@@ -189,6 +194,12 @@ export class Simulation {
     const s = this.state;
     s.month++;
     const home = this.playerCountry().id;
+    // A queued plain-words step runs now that a new month has room for it.
+    if ((s.actionQueue?.length ?? 0) > 0 && s.player.actionMonth !== s.month) {
+      const next = s.actionQueue!.shift()!;
+      const kind = parseAction(next);
+      if (kind) { const r = this.doAction(kind); s.actionHistory = [...(s.actionHistory ?? []), `${this.label()}: ${next} -> ${r}`]; }
+    }
 
     for (const country of s.countries) {
       stepEconomy(country, this.rng);
@@ -197,6 +208,7 @@ export class Simulation {
       for (const text of stepParties(s, country, this.rng)) this.log('nation', text, country.id);
 
       for (const text of stepBills(s, country, this.rng)) this.log('nation', text, country.id);
+      for (const text of stepPartyLeadership(s, country, this.rng)) this.log('nation', text, country.id);
       for (const text of stepMovements(s, country, this.peopleByCountry, this.rng)) {
         this.log('nation', text, country.id);
       }
@@ -234,25 +246,54 @@ export class Simulation {
       this.log('personal', 'You are now head of government.', home);
     }
 
-    for (const country of s.countries) stepMarket(country, this.rng);
-    for (const text of stepBusinesses(s, this.rng)) this.log('world', text, home);
-    for (const text of stepOrganizations(s)) this.log('world', text, home);
+    for (const country of s.countries) {
+      stepMarket(country, this.rng);
+      stepSupplyChain(country, this.rng);
+    }
+    const countryOf = (personId: number) => this.world.characters[personId]?.countryId ?? 0;
+    for (const text of stepBusinesses(s, this.rng, countryOf)) this.log('world', text, home);
+    ensureSocialOrgs(s, this.rng);
+    for (const text of stepOrganizations(s, this.rng)) this.log('world', text, home);
     for (const text of stepDemographics(s, this.world, this.rng)) this.log('world', text, home);
-    for (const text of businessAI(s, this.rng)) this.log('world', text, home);
+    for (const text of socialMobility(s, this.world, this.rng)) this.log('world', text, home);
+    for (const text of businessAI(s, this.rng, countryOf)) this.log('world', text, home);
     for (const text of stepDiplomacy(s, this.rng)) this.log('world', text, home);
     for (const text of stepMilitary(s, this.rng)) this.log('world', text, home);
-    for (const text of orchestrateAI(s, this.rng)) this.log('world', text, home);
+    for (const text of orchestrateAI(s, this.rng, (id) => this.world.characters[id]?.name ?? `Person ${id}`)) this.log('world', text, home);
     for (const text of foreignPolicyAI(s, this.rng)) this.log('world', text, home);
     for (const text of stepAutonomy(s, this.rng)) this.log('personal', text, home);
 
-    recordHistory(s, { month: s.month, countryId: home, text: `Simulation advanced to month ${s.month}.` });
-    publishNews(s, { month: s.month, countryId: home, headline: `Month ${s.month} passes.` });
+    this.recordWorldNews(home);
+    for (const c of s.countries) {
+      c.publicOpinion = clamp((c.publicOpinion ?? c.legitimacy) + (c.legitimacy - (c.publicOpinion ?? c.legitimacy)) * 0.15 + this.rng.gauss() * 0.002, 0.02, 0.99);
+    }
 
     syncFriends(s, this.world);
     if (s.month % 12 === 0) this.saveLocal();
     this.mindDecide();
     this.mindAutonomy();
     this.onTick?.();
+  }
+
+  /** History and news with real content: the month's wars, elections and laws. */
+  private recordWorldNews(home: number): void {
+    const s = this.state;
+    const nameOf = (id: number) => this.world.countries[id]?.name ?? `Country ${id}`;
+    const entries: { countryId: number; text: string }[] = [];
+    for (const war of s.wars) entries.push({ countryId: war.a, text: `${nameOf(war.a)} is at war with ${nameOf(war.b)}.` });
+    for (const c of s.countries) {
+      if (c.lastElection === s.month) entries.push({ countryId: c.id, text: `${nameOf(c.id)} holds an election.` });
+      if (c.unrest > 0.75) entries.push({ countryId: c.id, text: `Unrest grows in ${nameOf(c.id)}.` });
+    }
+    for (const [countryId, text] of (s.pendingActions ?? []).map((t) => [home, t] as const)) {
+      entries.push({ countryId, text });
+    }
+    s.pendingActions = [];
+    if (!entries.length) entries.push({ countryId: home, text: `Month ${s.month} passes quietly.` });
+    for (const e of entries.slice(0, 12)) {
+      recordHistory(s, { month: s.month, countryId: e.countryId, text: e.text });
+      publishNews(s, { month: s.month, countryId: e.countryId, headline: e.text });
+    }
   }
 
   private playerElection(country: CountrySim): void {
@@ -563,13 +604,25 @@ export class Simulation {
   }
 
   talkToPerson(id: number, text: string): void {
-    void talkTo(this.state, id, text);
+    void talkTo(this.state, id, text, this.world);
   }
 
-  proposeAmendment(countryId: number, text: string): void {
+  signTreatySim(a: number, b: number, name: string): string {
+    signTreaty(this.state, a, b, name);
+    this.state.pendingActions = [...(this.state.pendingActions ?? []), `${this.world.countries[a]?.name} and ${this.world.countries[b]?.name} sign ${name}.`];
+    return `${name} is signed.`;
+  }
+
+  setRecognitionSim(a: number, b: number, yes: boolean): string {
+    recognize(this.state, a, b, yes);
+    return yes ? 'Recognition is given.' : 'Recognition is withdrawn.';
+  }
+
+  proposeAmendment(countryId: number, text: string): string {
     const c = this.state.countries[countryId];
-    if (!c) return;
-    (c.amendments ??= []).push(text);
+    if (!c) return 'No such country.';
+    proposeAmendment(this.state, c, text);
+    return `Amendment proposed in ${this.world.countries[countryId].name}.`;
   }
 
   conveneConvention(countryId: number): string {
@@ -577,7 +630,29 @@ export class Simulation {
     if (!c) return 'No such country.';
     (c.amendments ??= []).push('Constitutional convention convened.');
     c.legitimacy = Math.min(0.99, (c.legitimacy ?? 0.5) + 0.05);
+    c.stability = clamp(c.stability + 0.03, 0.02, 0.99);
+    this.state.pendingActions = [...(this.state.pendingActions ?? []), `A constitutional convention meets in ${this.world.countries[countryId].name}.`];
+    this.log('nation', `A constitutional convention meets in ${this.world.countries[countryId].name}.`, countryId);
     return 'A constitutional convention is called.';
+  }
+
+  setLaw(countryId: number, area: string, text: string): string {
+    const c = this.state.countries[countryId];
+    if (!c) return 'No such country.';
+    setLaw(c, area, text);
+    this.log('nation', `A new ${area} law: ${text}`, countryId);
+    return `The ${area} law changes.`;
+  }
+
+  rewriteConstitution(countryId: number, text: string): string {
+    const c = this.state.countries[countryId];
+    if (!c) return 'No such country.';
+    if (!validateConstitution({ ...c, constitution: text })) return 'That text is not a workable constitution.';
+    rewriteConstitution(c, text);
+    c.legitimacy = clamp((c.legitimacy ?? 0.5) - 0.04, 0.02, 0.99);
+    this.state.pendingActions = [...(this.state.pendingActions ?? []), `${this.world.countries[countryId].name} adopts a new constitution.`];
+    this.log('nation', `${this.world.countries[countryId].name} adopts a new constitution.`, countryId);
+    return 'The country has a new constitution.';
   }
 
   renameCountry(countryId: number, name: string): string {
@@ -613,26 +688,64 @@ export class Simulation {
   runNaturalAction(text: string): string[] {
     const s = this.state;
     s.actionHistory = s.actionHistory ?? [];
-    const parts = text.split(/[,;]+/).map((p) => p.trim()).filter(Boolean);
-    const keywords: Record<string, string> = {
-      work: 'work', study: 'study', rest: 'rest', meet: 'mingle', mingle: 'mingle',
-      party: 'partywork', campaign: 'campaign', stand: 'stand', bill: 'bill',
-      business: 'business', invest: 'invest', rally: 'rally', lead: 'lead', raise: 'raise'
-    };
+    const parts = splitActionText(text);
     const results: string[] = [];
     for (const part of parts) {
-      const lower = part.toLowerCase();
-      let kind: string | null = null;
-      const keys = Object.keys(keywords).sort((a, b) => b.length - a.length);
-      for (const k of keys) if (lower.includes(k)) { kind = keywords[k]; break; }
-      if (!kind) { results.push(`Could not understand: ${part}`); continue; }
-      const r = this.doAction(kind as any);
+      const kind = parseAction(part);
+      if (!kind) {
+        // World-changing asks get a world answer, not a shrug.
+        const world = this.worldAction(part);
+        results.push(world ?? `Could not understand: ${part}`);
+        s.actionHistory.push(`${this.label()}: ${part} -> ${results[results.length - 1]}`);
+        continue;
+      }
+      // One action a month is the rule; later steps wait in the queue.
+      if (this.state.player.actionMonth === s.month) {
+        (s.actionQueue ??= []).push(part);
+        results.push(`Queued for next month: ${part}`);
+        s.actionHistory.push(`${this.label()}: ${part} -> queued`);
+        continue;
+      }
+      const r = this.doAction(kind);
       results.push(r);
       s.actionHistory.push(`${this.label()}: ${part} -> ${r}`);
     }
     if (s.actionHistory.length > 200) s.actionHistory.splice(0, s.actionHistory.length - 200);
     this.onTick?.();
     return results;
+  }
+
+  /** Plain words that change the country itself: name, flag, law, doctrine, treaty. */
+  private worldAction(part: string): string | null {
+    const home = this.playerCountry().id;
+    const lower = part.toLowerCase();
+    const rename = lower.match(/rename[^.]*?to\s+(.+)$/i) ?? lower.match(/call (?:it|the country)\s+(.+)$/i) ?? lower.match(/^(?:the country|our country) is now\s+(.+)$/i);
+    if (rename) {
+      const name = rename[1].trim().replace(/\.$/, '');
+      if (name) return this.renameCountry(home, name);
+    }
+    const colour = lower.match(/(?:flag|colour|color)[^.]*?(#(?:[0-9a-f]{6})|red|blue|green|white|black|gold|purple)/i);
+    if (colour) {
+      const named: Record<string, string> = { red: '#a8443a', blue: '#4c6b8a', green: '#5d7a55', white: '#e8e2d2', black: '#3b3125', gold: '#c2a03f', purple: '#6d5a78' };
+      const value = colour[1].startsWith('#') ? colour[1] : named[colour[1].toLowerCase()];
+      if (value) return this.setFlag(home, value);
+    }
+    if (/convention/.test(lower)) return this.conveneConvention(home);
+    if (/amend/.test(lower)) return this.proposeAmendment(home, part);
+    const treaty = lower.match(/(?:sign|make) (?:a )?(?:treaty|pact|agreement)(?: with)?\s*(.*)$/i);
+    if (treaty) {
+      const other = this.state.majors.find((id) => id !== home);
+      if (other !== undefined) return this.signTreatySim(home, other, part.slice(0, 60));
+    }
+    const law = lower.match(/new (civil|criminal|economic|political|citizenship|administrative) law\s*:?\s*(.*)$/i);
+    if (law) return this.setLaw(home, law[1], law[2] || part);
+    const doctrine = lower.match(/(defensive|offensive|mobile|attrition)/i);
+    if (doctrine && /doctrine|army|military/.test(lower)) {
+      const c = this.playerCountry();
+      setDoctrine(c, doctrine[1].toLowerCase() as Doctrine);
+      return `The army now follows a ${doctrine[1].toLowerCase()} doctrine.`;
+    }
+    return null;
   }
 
   createBusiness(name: string, sector: string, capital: number): string {

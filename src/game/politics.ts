@@ -90,15 +90,20 @@ export function runElection(state: GameState, c: CountrySim, rng: Rng): string {
 
   const sorted = [...parties].sort((a, b) => b.seats - a.seats);
   const winner = sorted[0];
-  // Coalition: if no majority, bring in the next party until a majority holds.
-  let coalitionSeats = winner.seats;
+  // Coalition: partners are chosen by closeness, not just size.
   const coalition = [winner.id];
-  let idx = 1;
-  while (coalitionSeats < c.seatsTotal / 2 && idx < sorted.length) {
-    coalition.push(sorted[idx].id);
-    coalitionSeats += sorted[idx].seats;
-    idx++;
+  let coalitionSeats = winner.seats;
+  const rest = sorted.slice(1).sort((a, b) => {
+    const da = Math.abs(a.econ - winner.econ) + Math.abs(a.social - winner.social);
+    const db = Math.abs(b.econ - winner.econ) + Math.abs(b.social - winner.social);
+    return da - db;
+  });
+  for (const p of rest) {
+    if (coalitionSeats >= c.seatsTotal / 2) break;
+    coalition.push(p.id);
+    coalitionSeats += p.seats;
   }
+  c.coalition = coalition;
   const previous = state.parties[c.ruling];
   c.ruling = winner.id;
   c.lastElection = state.month;
@@ -188,13 +193,65 @@ export function voteCount(state: GameState, c: CountrySim, bill: Bill): { yes: n
   let yes = 0;
   let no = 0;
   const template = BILL_TEMPLATES.find((b) => b.kind === bill.kind && b.name === bill.name);
+  // Coalition partners vote with the government.
+  const coalition = new Set(c.coalition ?? [c.ruling]);
+  bill.votes = bill.votes ?? {};
   for (const p of partiesOf(state, c)) {
     const close = template ? closeness(p, template) < 95 : true;
-    const loyal = p.id === bill.partyId;
-    if (loyal || close) yes += p.seats;
+    const withGov = coalition.has(p.id) || p.id === bill.partyId;
+    const partyYes = withGov || close;
+    bill.votes[p.id] = partyYes;
+    if (partyYes) yes += p.seats;
     else no += p.seats;
   }
   return { yes, no };
+}
+
+/** One person's vote, by party and closeness to the bill. */
+export function personVotesBill(state: GameState, personId: number, bill: Bill): boolean {
+  const person = state.people[personId];
+  if (!person) return false;
+  const template = BILL_TEMPLATES.find((b) => b.kind === bill.kind && b.name === bill.name);
+  if (!template) return person.partyId === bill.partyId;
+  const closeToBill =
+    Math.abs(person.econ - template.econ) + Math.abs(person.social - template.social) < 95;
+  return closeToBill || person.partyId === bill.partyId;
+}
+
+/** Party leaders who fall far behind step down. The chair rarely stays empty. */
+export function stepPartyLeadership(state: GameState, c: CountrySim, rng: Rng): string[] {
+  const events: string[] = [];
+  for (const p of partiesOf(state, c)) {
+    if (p.leaderId < 0) continue;
+    const leader = state.people[p.leaderId];
+    if (!leader) continue;
+    const hopeless = p.support < 0.08 && rng.chance(0.02);
+    const rebelled =
+      (leader.office === 'leader' || leader.office === 'head') &&
+      p.factions.some((f) => f.weight > 0.75) &&
+      rng.chance(0.01);
+    if (!hopeless && !rebelled) continue;
+    leader.office = leader.office === 'head' ? 'none' : 'none';
+    if (c.headId === leader.id && p.id === c.ruling) {
+      c.headId = -1;
+    }
+    const pool = p.factions.length ? p.factions : [];
+    void pool;
+    // The strongest faction names the next leader from the party's own people.
+    const members = state.people.filter((x) => x.partyId === p.id && x.id !== leader.id);
+    const next = members.length ? members.reduce((a, b) => (b.ambition > a.ambition ? b : a), members[0]) : null;
+    p.leaderId = next ? next.id : -1;
+    if (next) {
+      next.office = p.id === c.ruling ? 'head' : 'leader';
+      if (p.id === c.ruling) c.headId = next.id;
+    }
+    events.push(
+      hopeless
+        ? `The ${p.name} loses faith in its leader and chooses a new one.`
+        : `A faction in the ${p.name} forces a new leader.`
+    );
+  }
+  return events;
 }
 
 export function applyBill(c: CountrySim, bill: Bill): void {
@@ -250,7 +307,13 @@ export function stepBills(state: GameState, c: CountrySim, rng: Rng): string[] {
     const count = voteCount(state, c, bill);
     bill.support = count.yes;
     bill.against = count.no;
-    const passed = count.yes > count.no;
+    // The player's own vote counts when they hold a seat.
+    const playerPerson = state.people[state.player.characterId];
+    if (playerPerson && (playerPerson.office === 'mp' || playerPerson.office === 'minister' || playerPerson.office === 'head')) {
+      if (personVotesBill(state, playerPerson.id, bill)) bill.support += 1;
+      else bill.against += 1;
+    }
+    const passed = bill.support > bill.against;
     if (passed) {
       applyBill(c, bill);
       events.push(`Parliament passes the ${bill.name}.`);
