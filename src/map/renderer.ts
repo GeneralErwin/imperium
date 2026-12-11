@@ -30,14 +30,17 @@ export interface FrameStats {
   ms: number;
 }
 
-// An old atlas: deep teal sea, warm land, dusty country tints, sepia ink.
-// The sea carries the scene now, so the land reads against it at world zoom.
-const SEA_TOP = '#35555e';
-const SEA_BOTTOM = '#22383f';
-const SEA_SHADOW = 'rgba(28,44,48,0.5)';
-const COAST_INK = 'rgba(46,36,22,0.9)';
-const HALO = 'rgba(243,236,219,0.65)';
-const SEA_EDGE = 'rgba(141,176,165,0.5)';
+// An old atlas: layered teal sea, warm parchment land, dusty country tints,
+// sepia ink. The sea carries the scene, so the land reads against it.
+const SEA_TOP = '#4c7268';
+const SEA_MID = '#33565a';
+const SEA_BOTTOM = '#1f363d';
+const SEA_SHADOW = 'rgba(24,40,44,0.55)';
+const COAST_INK = 'rgba(52,38,20,0.92)';
+const HALO = 'rgba(247,238,216,0.75)';
+const SEA_EDGE = 'rgba(168,199,176,0.55)';
+const SAND_EDGE = 'rgba(238,220,172,0.38)';
+const LAND = '#d9c49a';
 
 function hexToRgb(hex: string): [number, number, number] {
   const v = parseInt(hex.slice(1), 16);
@@ -53,16 +56,16 @@ function shade(hex: string, mul: number): string {
 // Tints for the named physical regions, kept faint so the political colours
 // stay readable.
 const REGION_TINT: Record<string, string> = {
-  'Range/mtn': 'rgba(86,66,42,0.14)',
-  Desert: 'rgba(201,167,102,0.18)',
-  Plateau: 'rgba(150,126,88,0.1)',
-  Tundra: 'rgba(214,218,208,0.22)',
-  Plain: 'rgba(188,178,120,0.05)',
-  Basin: 'rgba(120,108,78,0.07)',
-  Wetlands: 'rgba(70,110,88,0.13)',
-  Foothills: 'rgba(110,90,60,0.08)',
-  Valley: 'rgba(92,102,72,0.06)',
-  Lowland: 'rgba(120,140,90,0.05)'
+  'Range/mtn': 'rgba(94,70,40,0.22)',
+  Desert: 'rgba(216,172,96,0.26)',
+  Plateau: 'rgba(166,138,90,0.16)',
+  Tundra: 'rgba(224,230,220,0.3)',
+  Plain: 'rgba(196,184,112,0.09)',
+  Basin: 'rgba(132,114,80,0.12)',
+  Wetlands: 'rgba(74,124,94,0.2)',
+  Foothills: 'rgba(124,98,62,0.14)',
+  Valley: 'rgba(104,118,78,0.11)',
+  Lowland: 'rgba(134,152,96,0.1)'
 };
 
 function pathFromLoops(loops: number[][]): Path2D {
@@ -149,7 +152,7 @@ export class MapRenderer {
       const country = this.world.countries[province.countryId];
       // provinces of one country share its colour, with a small tonal step so
       // internal borders read on the political map
-      const step = 0.965 + rand() * 0.075;
+      const step = 0.935 + rand() * 0.13;
       this.provinceFills.set(province.id, shade(country?.color ?? '#b9b09a', step));
     }
 
@@ -245,8 +248,9 @@ export class MapRenderer {
 
   private sea(): CanvasGradient {
     if (this.seaGradient) return this.seaGradient;
-    const g = this.ctx.createLinearGradient(0, 0, 0, this.viewH);
+    const g = this.ctx.createLinearGradient(0, 0, this.viewW * 0.35, this.viewH);
     g.addColorStop(0, SEA_TOP);
+    g.addColorStop(0.45, SEA_MID);
     g.addColorStop(1, SEA_BOTTOM);
     this.seaGradient = g;
     return g;
@@ -312,18 +316,21 @@ export class MapRenderer {
       ctx.save();
       ctx.shadowColor = SEA_SHADOW;
       ctx.shadowBlur = 12;
-      ctx.shadowOffsetY = 4;
-      ctx.fillStyle = '#c7b995';
+      ctx.shadowOffsetY = 5;
+      ctx.fillStyle = LAND;
       ctx.fill(this.landPath, 'evenodd');
       ctx.restore();
     } else {
-      ctx.fillStyle = '#c7b995';
+      ctx.fillStyle = LAND;
       ctx.fill(this.landPath, 'evenodd');
     }
-    // pale shoreline glow so the coast lifts off the deep sea
-    ctx.strokeStyle = SEA_EDGE;
-    ctx.lineWidth = 2.2 / s;
+    // warm sand edge inside the coast, then a pale glow so land lifts off sea
+    ctx.strokeStyle = SAND_EDGE;
+    ctx.lineWidth = 3.4 / s;
     ctx.lineJoin = 'round';
+    ctx.stroke(this.landPath);
+    ctx.strokeStyle = SEA_EDGE;
+    ctx.lineWidth = 2 / s;
     ctx.stroke(this.landPath);
 
     // countries carry the political colour, provinces add the tonal step
@@ -361,10 +368,13 @@ export class MapRenderer {
     }
 
     if (this.world.lakes.length) {
-      ctx.fillStyle = 'rgba(198,192,172,0.95)';
+      ctx.fillStyle = 'rgba(96,142,146,0.95)';
       ctx.fill(this.lakePath, 'evenodd');
-      ctx.lineWidth = 0.7 / s;
-      ctx.strokeStyle = 'rgba(70,62,44,0.45)';
+      ctx.lineWidth = 0.9 / s;
+      ctx.strokeStyle = 'rgba(52,64,54,0.55)';
+      ctx.stroke(this.lakePath);
+      ctx.strokeStyle = 'rgba(190,214,196,0.4)';
+      ctx.lineWidth = 1.8 / s;
       ctx.stroke(this.lakePath);
     }
 
@@ -401,15 +411,15 @@ export class MapRenderer {
       ctx.stroke(this.provinceBorderPath);
     }
 
-    ctx.lineWidth = 1.5 / s;
-    ctx.strokeStyle = 'rgba(52,42,28,0.7)';
+    ctx.lineWidth = 1.7 / s;
+    ctx.strokeStyle = 'rgba(58,44,26,0.78)';
     ctx.stroke(this.countryBorderPath);
 
     // one narrow shallow band, skipped at world scale where it is both slow
     // and too wide for narrow seas
     if (s > 0.55 && s < 8) {
-      ctx.strokeStyle = 'rgba(106,126,112,0.1)';
-      ctx.lineWidth = 4 / s;
+      ctx.strokeStyle = 'rgba(122,156,142,0.17)';
+      ctx.lineWidth = 5 / s;
       ctx.stroke(this.landPath);
     }
 
@@ -446,7 +456,7 @@ export class MapRenderer {
   private drawGraticule(cam: Camera, s: number): void {
     const { ctx } = this;
     this.applyScreenTransform();
-    ctx.strokeStyle = 'rgba(88,76,52,0.09)';
+    ctx.strokeStyle = 'rgba(104,86,54,0.14)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     const step = 30; // degrees
@@ -483,8 +493,9 @@ export class MapRenderer {
         this.viewH / 2,
         Math.max(this.viewW, this.viewH) * 0.78
       );
-      g.addColorStop(0, 'rgba(70,55,30,0)');
-      g.addColorStop(1, 'rgba(60,45,22,0.3)');
+      g.addColorStop(0, 'rgba(84,62,32,0)');
+      g.addColorStop(0.72, 'rgba(74,54,26,0.12)');
+      g.addColorStop(1, 'rgba(66,48,24,0.4)');
       this.vignette = g;
     }
     this.applyScreenTransform();
@@ -502,7 +513,7 @@ export class MapRenderer {
       if (s > 3 && sea.rank > 6) continue;
       if (s < 0.55 && sea.rank > 1) continue;
       if (s < 1.6 && sea.rank > 4) continue;
-      const size = Math.min(13, 7.5 + (7 - Math.min(6, sea.rank)) * 0.9);
+      const size = Math.min(15, 8.5 + (7 - Math.min(6, sea.rank)) * 1.05);
       ctx.font = `italic ${size}px Georgia, "Palatino Linotype", serif`;
       const text = sea.name.toUpperCase();
       const w = ctx.measureText(text).width;
@@ -511,7 +522,7 @@ export class MapRenderer {
       ctx.lineWidth = 2.5;
       ctx.lineJoin = 'round';
       ctx.strokeText(text, sx, sy);
-      ctx.fillStyle = 'rgba(174,205,192,0.85)';
+      ctx.fillStyle = 'rgba(196,226,204,0.92)';
       ctx.fillText(text, sx, sy);
     }
   }
@@ -528,7 +539,7 @@ export class MapRenderer {
       const [sx, sy] = worldToScreen(cam, s, this.viewW, this.viewH, country.labelX, country.labelY);
       if (sx < -100 || sy < -30 || sx > this.viewW + 100 || sy > this.viewH + 30) continue;
 
-      const size = Math.max(10, Math.min(17, 6 + Math.log10(Math.max(1e5, country.pop)) * 1.1));
+      const size = Math.max(11, Math.min(19, 7 + Math.log10(Math.max(1e5, country.pop)) * 1.2));
       ctx.font = `600 ${size}px Georgia, "Palatino Linotype", serif`;
       const spacing = Math.round(size * 0.16);
       const labelStyle = ctx as CanvasRenderingContext2D & { letterSpacing: string };
@@ -555,7 +566,7 @@ export class MapRenderer {
     const { ctx, world } = this;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '500 10px Georgia, "Palatino Linotype", serif';
+    ctx.font = '500 11.5px Georgia, "Palatino Linotype", serif';
 
     for (const p of world.provinces) {
       const [sx, sy] = worldToScreen(cam, s, this.viewW, this.viewH, p.x, p.y);
@@ -595,10 +606,10 @@ export class MapRenderer {
         ctx.save();
         ctx.translate(sx, sy);
         ctx.rotate(Math.PI / 4);
-        ctx.fillStyle = '#4a3c26';
+        ctx.fillStyle = '#a67c2e';
         ctx.fillRect(-r, -r, r * 2, r * 2);
-        ctx.strokeStyle = 'rgba(246,239,220,0.9)';
-        ctx.lineWidth = 1.1;
+        ctx.strokeStyle = 'rgba(250,243,222,0.95)';
+        ctx.lineWidth = 1.3;
         ctx.strokeRect(-r, -r, r * 2, r * 2);
         ctx.restore();
       } else {
@@ -607,7 +618,7 @@ export class MapRenderer {
       }
 
       if (showNames || (c.capital && s > 1.1)) {
-        const fs2 = Math.min(15, 10 + Math.max(0, s - 1) * 0.35);
+        const fs2 = Math.min(16.5, 11 + Math.max(0, s - 1) * 0.4);
         ctx.font = c.capital
           ? `600 ${fs2 + 0.5}px Georgia, "Palatino Linotype", serif`
           : `400 ${fs2}px Georgia, "Palatino Linotype", serif`;

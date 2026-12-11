@@ -248,9 +248,14 @@ export class NationPanel {
       .filter((e) => (this.filter === 'life' ? e.kind === 'personal' : e.kind !== 'personal'))
       .slice(-80)
       .reverse();
+    // Headlines: newest first, however many older entries the log holds.
+    const shown =
+      this.filter === 'headlines'
+        ? [...state.log].reverse().filter((e) => e.kind !== 'personal').slice(0, 80)
+        : events;
 
-    const list = events.length
-      ? events
+    const list = shown.length
+      ? shown
           .map(
             (e) =>
               `<li class="log-${e.kind}"><span class="log-when">${shortMonth(e.month, this.sim.startYear)}</span><span>${e.text}</span></li>`
