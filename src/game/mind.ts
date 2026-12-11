@@ -21,6 +21,8 @@ class MindPool {
   progress = 0;
   size = 1;
   tiny = false;
+  /** Which path loaded the model: local file, picked file, or Hugging Face. */
+  source: 'file' | 'local' | 'remote' | null = null;
   private engines: Wllama[] = [];
   private chains: Promise<void>[] = [];
   private turn = 0;
@@ -73,7 +75,8 @@ class MindPool {
     if (this.state === 'loading' || this.ready) return this.ready;
     this.set('loading', 'Looking for the model', 0);
     let source: 'file' | 'local' | 'remote' = this.file ? 'file' : 'local';
-    if (source === 'local' && !(await this.localExists())) source = 'remote';
+    if (this.tiny) source = 'remote';
+    else if (source === 'local' && !(await this.localExists())) source = 'remote';
 
     for (let i = 0; i < this.size; i++) {
       try {
@@ -126,10 +129,12 @@ class MindPool {
       );
     };
     if (source === 'file' && this.file) {
+      this.source = 'file';
       await engine.loadModel([this.file], { n_ctx: 512 });
       return;
     }
     if (source === 'local') {
+      this.source = 'local';
       try {
         await engine.loadModelFromUrl(MODEL_URL, { n_ctx: 512, progressCallback: onProgress });
         return;
@@ -138,12 +143,14 @@ class MindPool {
       }
     }
     if (this.tiny) {
+      this.source = 'remote';
       await engine.loadModelFromHF(
-        { repo: 'ggml-org/models', file: 'tinyllamas/stories260K.gguf' },
-        { n_ctx: 512 }
+        { repo: 'ggml-org/tiny-llamas', file: 'stories260K.gguf' },
+        { n_ctx: 2048, progressCallback: onProgress }
       );
       return;
     }
+    this.source = 'remote';
     await engine.loadModelFromHF(
       { repo: MODEL_REPO, file: MODEL_FILE },
       { n_ctx: 512, progressCallback: onProgress }

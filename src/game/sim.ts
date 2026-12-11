@@ -203,6 +203,9 @@ export class Simulation {
     }
 
     for (const country of s.countries) {
+      // Institutions first, so a political law set this month is the law the
+      // election below is held under, not last month's system.
+      for (const text of stepInstitutions(country, this.world.countries[country.id ?? 0]?.name ?? 'A country')) this.log('nation', text, home);
       stepEconomy(country, this.rng);
       stepSociety(country, this.rng);
       stepArmy(country, this.rng, warOf(s, country.id) !== null);
@@ -251,10 +254,6 @@ export class Simulation {
       stepMarket(country, this.rng);
       const tradeLines = stepSupplyChain(country, s.countries, this.rng);
       for (const text of tradeLines) this.log('world', text, home);
-    }
-    for (const country of s.countries) {
-      const inst = stepInstitutions(country, this.world.countries[country.id ?? 0]?.name ?? 'A country');
-      for (const text of inst) this.log('nation', text, home);
     }
     const countryOf = (personId: number) => this.world.characters[personId]?.countryId ?? 0;
     for (const text of stepBusinesses(s, this.rng, countryOf)) this.log('world', text, home);
