@@ -338,7 +338,26 @@ export class NationPanel {
         </div>`;
     }
 
+    const system = country.electoralSystem ?? 'proportional';
+    const seatRows = country.parties
+      .map((id) => state.parties[id])
+      .filter(Boolean)
+      .sort((a, b) => b.support - a.support)
+      .map((p) => {
+        const share = Math.round((p.support / Math.max(0.0001, country.parties.reduce((s, id) => s + (state.parties[id]?.support ?? 0), 0))) * 100);
+        const fairSeats = Math.round((p.support / Math.max(0.0001, country.parties.reduce((s, id) => s + (state.parties[id]?.support ?? 0), 0))) * country.seatsTotal);
+        const diff = p.seats - fairSeats;
+        const tag = diff === 0 ? '' : diff > 0 ? ` (+${diff} over its share)` : ` (${diff} under its share)`;
+        return `<li><div><b>${p.name}</b><small>${share}% support</small></div><span class="muted">${p.seats} of ${country.seatsTotal} seats${tag}</span></li>`;
+      })
+      .join('');
+
     return `
+      <div class="tab-section">
+        <h3 class="tab-title">Seats in Congress</h3>
+        <p class="tab-note">Elected by ${system}. ${system === 'proportional' ? 'Seats follow support closely.' : 'The winner takes more seats than its share of the vote.'} Law: ${country.laws?.political ?? 'No political law on record.'}</p>
+        <ul class="event-list">${seatRows}</ul>
+      </div>
       ${mexican}
       <div class="tab-section">
         <h3 class="tab-title">Bills in Congress</h3>
